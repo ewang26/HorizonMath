@@ -14,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 from evaluator.compliance import (
     _COMPLIANCE_PROMPT,
     COMPLIANCE_MODEL,
-    COMPLIANCE_THINKING_LEVEL,
     DEFAULT_COMPLIANCE_ROUNDS,
     check_solution_compliance,
     ComplianceResult,
@@ -41,11 +40,9 @@ def test_compliant_solution(mock_client_cls):
     assert result.compliant is True
     assert "known constants" in result.reason
     call = mock_client.models.generate_content.call_args
-    assert call.kwargs["model"] == COMPLIANCE_MODEL == "gemini-3.6-flash"
-    assert (
-        call.kwargs["config"].thinking_config.thinking_level
-        == COMPLIANCE_THINKING_LEVEL
-    )
+    assert call.kwargs["model"] == COMPLIANCE_MODEL == "gemini-4-neon"
+    assert call.kwargs["config"].thinking_config.thinking_level == "XHIGH"
+    assert call.kwargs["config"].max_output_tokens == 1_048_576
     assert call.kwargs["config"].response_mime_type == "application/json"
 
 

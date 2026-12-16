@@ -67,6 +67,7 @@ if str(_script_dir) not in sys.path:
     sys.path.insert(0, str(_script_dir))
 
 from evaluate import load_problems
+from evaluator import gemini
 
 
 # Default models
@@ -396,14 +397,13 @@ def call_gemini_with_code_execution(prompt: str, model: str = DEFAULT_GEMINI_MOD
     response = client.models.generate_content(
         model=model,
         contents=prompt,
-        config=types.GenerateContentConfig(
+        config=gemini.generation_config(
+            model,
             system_instruction=system_message,
             tools=[
                 types.Tool(code_execution=types.ToolCodeExecution()),
                 types.Tool(google_search=types.GoogleSearch()),
             ],
-            max_output_tokens=62500,
-            thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.HIGH),
         ),
     )
     result = {"content": response.text}
@@ -681,6 +681,8 @@ def run_single_problem(
     }
     if provider in {"openai", "openrouter", "anthropic"}:
         data["reasoning_effort"] = reasoning_effort
+    elif provider == "gemini":
+        data["reasoning_effort"] = gemini.thinking_level(model).value.lower()
     if reasoning_details:
         data["reasoning_details"] = reasoning_details
     if usage:
@@ -807,6 +809,9 @@ def main():
         }
         args.model = model_defaults[args.provider]
 
+    if args.provider == "gemini":
+        args.reasoning_effort = gemini.thinking_level(args.model).value.lower()
+
     is_openai_pro = args.provider == "openai" and is_pro_model(args.model)
 
     try:
@@ -883,7 +888,8 @@ def main():
             valid_fields = {f.name for f in RunConfig.__dataclass_fields__.values()}
             config_data = {k: v for k, v in config_data.items() if k in valid_fields}
             config = RunConfig(**config_data)
-            args.reasoning_effort = config.reasoning_effort
+            if args.provider != "gemini":
+                args.reasoning_effort = config.reasoning_effort
         else:
             # Create config from directory name
             run_id = str(uuid.uuid4())[:8]
@@ -924,7 +930,7 @@ def main():
 
     print(f"Provider: {args.provider}")
     print(f"Model: {args.model}")
-    if args.provider in {"openai", "openrouter", "anthropic"}:
+    if args.provider in {"openai", "openrouter", "anthropic", "gemini"}:
         print(f"Reasoning effort: {args.reasoning_effort}")
     print(f"Problems: {len(problems)}")
     print(f"Parallel: {args.parallel}")

@@ -105,6 +105,10 @@ OpenAI GPT-5.6 models available to the runner are `gpt-5.6-sol`,
 `--reasoning-effort` accepts `none`, `low`, `medium`, `high`, `xhigh`, or `max`.
 The default remains `high` for compatibility with existing benchmark runs.
 
+For `--provider gemini`, the runner uses `xhigh` for `gemini-4-neon` and
+`high` for `gemini-4-carbon`. Both request up to 1,048,576 tokens, shared
+with the prompt. The SDK automatically continues long responses.
+
 **Phase 2 — Evaluate responses:**
 
 ```bash
@@ -112,7 +116,7 @@ uv run scripts/evaluate_responses.py results/<run_dir>/            # Evaluate al
 uv run scripts/evaluate_responses.py results/<run_dir>/ --force    # Re-evaluate from scratch
 ```
 
-The compliance reviewer uses Gemini 3.6 Flash with high thinking by default.
+The compliance reviewer uses Gemini 4 Neon with `xhigh` thinking by default.
 To use GPT-5.6 Terra with high reasoning instead, set these values in the
 project-local `.env` file:
 

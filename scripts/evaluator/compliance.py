@@ -2,7 +2,7 @@
 
 Verifies that model solutions use genuine closed-form expressions rather than
 forbidden numerical techniques (numerical integration, truncated series,
-numerical root-finding, etc.). Uses Gemini 3.6 Flash with high thinking by
+numerical root-finding, etc.). Uses Gemini 4 Neon with xhigh thinking by
 default, with GPT-5.6 Terra at high reasoning available as an alternative.
 """
 
@@ -14,7 +14,8 @@ from typing import Optional
 
 import openai
 from google import genai
-from google.genai import types
+
+from .gemini import generation_config
 
 
 @dataclass
@@ -84,8 +85,7 @@ Respond with ONLY a JSON object (no markdown fences) with two fields:
 
 DEFAULT_COMPLIANCE_ROUNDS = 5
 DEFAULT_COMPLIANCE_PROVIDER = "gemini"
-COMPLIANCE_MODEL = "gemini-3.6-flash"
-COMPLIANCE_THINKING_LEVEL = types.ThinkingLevel.HIGH
+COMPLIANCE_MODEL = "gemini-4-neon"
 OPENAI_COMPLIANCE_MODEL = "gpt-5.6-terra"
 OPENAI_COMPLIANCE_REASONING_EFFORT = "high"
 
@@ -168,10 +168,8 @@ def _single_compliance_check(
             response = client.models.generate_content(
                 model=model,
                 contents=prompt,
-                config=types.GenerateContentConfig(
-                    thinking_config=types.ThinkingConfig(
-                        thinking_level=COMPLIANCE_THINKING_LEVEL
-                    ),
+                config=generation_config(
+                    model,
                     response_mime_type="application/json",
                     response_json_schema=_COMPLIANCE_RESPONSE_SCHEMA,
                 ),
