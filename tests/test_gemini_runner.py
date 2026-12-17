@@ -1,5 +1,6 @@
 """Check the settings sent to Gemini and saved with each answer."""
 
+import json
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -8,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
-from run_benchmark import run_single_problem
+from run_benchmark import main, run_single_problem
 
 
 @pytest.mark.parametrize(
@@ -30,3 +31,27 @@ def test_gemini_generation_settings(model, effort, limit):
     assert config.thinking_config.thinking_level == effort.upper()
     assert config.max_output_tokens == limit
     assert result["reasoning_effort"] == effort
+
+
+@pytest.mark.parametrize("model, effort", [("gemini-4-neon", "xhigh"), ("gemini-4-carbon", "high")])
+def test_resume_uses_saved_gemini_model(tmp_path, monkeypatch, model, effort):
+    (tmp_path / "config.json").write_text(json.dumps({"provider": "gemini", "model": model}))
+    monkeypatch.setattr(sys, "argv", ["run_benchmark.py", "--resume", str(tmp_path), "--range", "0-0"])
+    with patch("run_benchmark.signal.signal"), patch("run_benchmark.run_single_problem", return_value={}) as run:
+        with pytest.raises(SystemExit) as exit_info:
+            main()
+    assert exit_info.value.code == 0
+    run.assert_called_once()
+    assert run.call_args.args[2:4] == ("gemini", model)
+    assert run.call_args.kwargs["reasoning_effort"] == effort
+
+
+@pytest.mark.parametrize("override", [("--provider", "openrouter"), ("--model", "gemini-4-carbon")])
+def test_resume_rejects_conflicting_model(tmp_path, monkeypatch, override):
+    saved = {"provider": "gemini", "model": "gemini-4-neon"}
+    (tmp_path / "config.json").write_text(json.dumps(saved))
+    monkeypatch.setattr(sys, "argv", ["run_benchmark.py", "--resume", str(tmp_path), *override, "--debug"])
+    with pytest.raises(SystemExit) as exit_info:
+        main()
+    assert exit_info.value.code == 2
+    assert not (tmp_path / "prompts.jsonl").exists()

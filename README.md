@@ -70,6 +70,10 @@ The `tmux_run.sh` wrapper runs both phases in a detached tmux session, so benchm
 # GPT-5.6 Sol with max reasoning
 ./scripts/tmux_run.sh --provider openai --model gpt-5.6-sol --reasoning-effort max
 
+# Gemini 4 (choose one model per run)
+./scripts/tmux_run.sh --provider gemini --model gemini-4-neon
+./scripts/tmux_run.sh --provider gemini --model gemini-4-carbon
+
 # Single problem
 ./scripts/tmux_run.sh --problem diff_basis_upper
 
@@ -95,9 +99,11 @@ tmux kill-session -t openmath # Abort the run
 uv run scripts/run_benchmark.py                                    # Full benchmark (OpenRouter gpt-5.2)
 uv run scripts/run_benchmark.py --provider openai --model gpt-5.2-pro  # Use OpenAI directly
 uv run scripts/run_benchmark.py --provider openai --model gpt-5.6-sol --reasoning-effort max
+uv run scripts/run_benchmark.py --provider gemini --model gemini-4-neon
+uv run scripts/run_benchmark.py --provider gemini --model gemini-4-carbon
 uv run scripts/run_benchmark.py --problem w4_watson_integral       # Single problem
 uv run scripts/run_benchmark.py --parallel 10                      # Parallel generation
-uv run scripts/run_benchmark.py --resume results/<run_dir>/        # Resume interrupted run
+uv run scripts/run_benchmark.py --resume results/<run_dir>/        # Reuse the saved provider and model
 ```
 
 OpenAI GPT-5.6 models available to the runner are `gpt-5.6-sol`,

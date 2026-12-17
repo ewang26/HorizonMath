@@ -722,7 +722,6 @@ def main():
     parser.add_argument(
         "--provider",
         choices=["openai", "openrouter", "gemini", "anthropic"],
-        default="openrouter",
         help="LLM provider (default: openrouter)",
     )
     parser.add_argument(
@@ -799,7 +798,28 @@ def main():
     )
     args = parser.parse_args()
 
-    # Determine model
+    # Restore the run identity before applying defaults or model-specific settings.
+    if args.resume:
+        output_dir = Path(args.resume)
+        if not output_dir.is_dir():
+            parser.error(f"Resume directory not found: {output_dir}")
+        config_path = output_dir / "config.json"
+        if config_path.exists():
+            with config_path.open() as f:
+                saved = json.load(f)
+            for field in ("provider", "model"):
+                value = saved.get(field)
+                if not value:
+                    parser.error(f"Missing {field} in {config_path}")
+                if getattr(args, field) not in (None, value):
+                    parser.error(f"--{field} conflicts with saved {field} {value!r}")
+                setattr(args, field, value)
+            args.reasoning_effort = saved.get("reasoning_effort", DEFAULT_REASONING_EFFORT)
+        elif not args.provider or not args.model:
+            parser.error("Resuming without config.json requires --provider and --model")
+    elif args.provider is None:
+        args.provider = "openrouter"
+
     if args.model is None:
         model_defaults = {
             "openai": DEFAULT_OPENAI_MODEL,
@@ -874,35 +894,6 @@ def main():
 
     # Handle resume
     if args.resume:
-        output_dir = Path(args.resume)
-        if not output_dir.exists():
-            print(f"Error: Resume directory not found: {output_dir}", file=sys.stderr)
-            sys.exit(1)
-
-        # Load existing config
-        config_path = output_dir / "config.json"
-        if config_path.exists():
-            with open(config_path) as f:
-                config_data = json.load(f)
-            # Drop legacy fields that may exist in old config files
-            valid_fields = {f.name for f in RunConfig.__dataclass_fields__.values()}
-            config_data = {k: v for k, v in config_data.items() if k in valid_fields}
-            config = RunConfig(**config_data)
-            if args.provider != "gemini":
-                args.reasoning_effort = config.reasoning_effort
-        else:
-            # Create config from directory name
-            run_id = str(uuid.uuid4())[:8]
-            config = RunConfig(
-                run_id=run_id,
-                timestamp=datetime.now().isoformat(),
-                provider=args.provider,
-                model=args.model,
-                problems_file=args.data_file,
-                output_dir=str(output_dir),
-                reasoning_effort=args.reasoning_effort,
-            )
-
         completed = get_completed_problems(output_dir / "responses.jsonl")
         print(f"Resuming run with {len(completed)} completed problems")
     else:
