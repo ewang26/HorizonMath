@@ -5,7 +5,16 @@ The command `#horizon_check solution <statement> <module>` elaborates after the
 submission has been imported, so every declaration has already been kernel-checked.
 It then rejects the submission unless all of the following hold:
 
-* `solution` is definitionally the locked problem `statement`.
+* `witness` is an `@[expose] def` of type `Expr` whose value is a concrete closed
+  form. Every `ℕ`, `ℤ`, or `ℚ` argument (`Expr.rational`, and any numeric
+  parameter of `pow`, `zeta`, `polylog`, `hurwitzZeta`, `clausenSin`,
+  `clausenCos`, or `hyper`) is a syntactic numeral literal: `0`, `1`, `-3`,
+  `5/2`, and the same forms built by `OfNat`, `Neg`, and division. A term such
+  as `Matrix.det`, `Finset.sum`, or `Classical.choose` is rejected even if it
+  would compute.
+* `solution` proves `Allowed language witness ∧ eval zeroEnv witness = target`
+  for that exposed definition. A non-constructive proof of `∃ e, …` does not
+  exhibit a witness, so it is rejected.
 * The only axioms reachable from the submission module are `propext`,
   `Classical.choice`, and `Quot.sound`. That rules out `sorry` / `admit`
   (`sorryAx`), custom axioms, and `native_decide` / `bv_decide` (which add a
@@ -72,6 +81,93 @@ meta def axiomForbidden (n : Name) : Bool :=
     || parts.contains "native_decide"
     || parts.contains "bv_decide"
 
+/-- A kernel literal `n`, not `Nat.succ` and not a computation. -/
+meta def isNatLiteral (e : Lean.Expr) : Bool :=
+  match e with
+  | .lit (.natVal _) => true
+  | .mdata _ e => isNatLiteral e
+  | _ => false
+
+/-- `0`, `1`, `-3`, `5/2`: `OfNat` on a nat literal, negation, or division of those.
+Nothing else — in particular no `whnf`, so `Matrix.det` cannot compute its way in. -/
+meta partial def isNumLit (e : Lean.Expr) : Bool :=
+  match e with
+  | .mdata _ e => isNumLit e
+  | .lit (.natVal _) => true
+  | _ =>
+    let f := e.getAppFn
+    if f.isConstOf ``OfNat.ofNat then
+      match e.getAppArgs with
+      | #[_, n, _] => isNatLiteral n
+      | _ => false
+    else if f.isConstOf ``Neg.neg then
+      match e.getAppArgs with
+      | #[_, _, a] => isNumLit a
+      | _ => false
+    else if f.isConstOf ``HDiv.hDiv then
+      match e.getAppArgs with
+      | #[_, _, _, _, a, b] => isNumLit a && isNumLit b
+      | _ => false
+    else if f.isConstOf ``Div.div then
+      match e.getAppArgs with
+      | #[_, _, a, b] => isNumLit a && isNumLit b
+      | _ => false
+    else
+      false
+
+meta def headName (e : Lean.Expr) : String :=
+  match e.getAppFn with
+  | .const n _ => n.toString
+  | .lit (.natVal n) => s!"{n}"
+  | .lit (.strVal s) => s
+  | _ => "non-literal"
+
+-- Names are quoted without resolution: this module does not import `ClosedForm`.
+meta def nExpr : Name := `HorizonMath.ClosedForm.Expr
+meta def nExprRational : Name := `HorizonMath.ClosedForm.Expr.rational
+meta def nExprConst : Name := `HorizonMath.ClosedForm.Expr.const
+meta def nExprVar : Name := `HorizonMath.ClosedForm.Expr.var
+meta def nExprUnary : Name := `HorizonMath.ClosedForm.Expr.unary
+meta def nExprBinary : Name := `HorizonMath.ClosedForm.Expr.binary
+meta def nExprHyper : Name := `HorizonMath.ClosedForm.Expr.hyper
+meta def nAllowed : Name := `HorizonMath.ClosedForm.Allowed
+meta def nEval : Name := `HorizonMath.ClosedForm.eval
+meta def nZeroEnv : Name := `HorizonMath.ClosedForm.zeroEnv
+meta def nReal : Name := `Real
+
+/-- Walk a concrete `Expr` term. Numeric payloads must be syntactic literals;
+expression payloads are walked. `whnf` is used only to unfold `CF.*` wrappers
+and stops at each `Expr` constructor, so a numeric argument is never reduced. -/
+meta partial def checkClosedForm (e : Lean.Expr) : MetaM (Except String Unit) := do
+  let e ← whnf e
+  if e.isFVar || e.isMVar || e.isBVar || e.isLet || e.isLambda || e.isForall || e.isProj then
+    return .error "smuggled numeral: witness is not a concrete closed-form expression"
+  let fn := e.getAppFn
+  unless fn.isConstOf nExprRational
+      || fn.isConstOf nExprConst
+      || fn.isConstOf nExprVar
+      || fn.isConstOf nExprUnary
+      || fn.isConstOf nExprBinary
+      || fn.isConstOf nExprHyper do
+    return .error s!"smuggled numeral: witness is not a concrete closed-form expression (head: {headName e})"
+  let mut failure : Option String := none
+  for a in e.getAppArgs do
+    if failure.isSome then
+      continue
+    let t ← whnf (← inferType a)
+    if t.isConstOf ``Nat || t.isConstOf ``Int || t.isConstOf ``Rat then
+      if !isNumLit a then
+        failure := some s!"smuggled numeral: Expr.rational argument is not a syntactic literal (head: {headName a})"
+    else if t.isConstOf nExpr then
+      match ← checkClosedForm a with
+      | .error err => failure := some err
+      | .ok () => pure ()
+    else
+      pure ()
+  match failure with
+  | some err => return .error err
+  | none => return .ok ()
+
 syntax (name := horizonCheckCmd) "#horizon_check " ident ident ident : command
 
 @[command_elab horizonCheckCmd]
@@ -87,7 +183,15 @@ meta def elabHorizonCheckCmd : CommandElab := fun stx => do
   if debug.skipKernelTC.get opts then
     fail "debug.skipKernelTC is set; kernel checking was not enforced"
     return
-  let solConsts ← liftCoreM <| realizeGlobalConstWithInfos solStx
+  let solConsts ←
+    try
+      liftCoreM <| realizeGlobalConstWithInfos solStx
+    catch _ =>
+      -- An unknown `solution` throws during elaboration, before any result line.
+      -- Emit the result here so a compiling candidate with no `solution` is
+      -- `missing_solution` rather than a bare compile error.
+      fail "submission does not define solution"
+      return
   let some solName := solConsts.head? | fail "submission does not define solution"
   if solConsts.length ≠ 1 then
     fail s!"name {solName} is ambiguous"
@@ -104,19 +208,6 @@ meta def elabHorizonCheckCmd : CommandElab := fun stx => do
   let some expectedName := expectedConsts.head?
     | fail "locked statement constant was not found"
   let problemModule := expectedName.getPrefix
-  let some expectedInfo := env.find? expectedName
-    | fail s!"locked statement {expectedName} not found"
-  let expectedExpr := mkConst expectedName (expectedInfo.levelParams.map Level.param)
-  let typeOk ← liftTermElabM do
-    let ty ← instantiateMVars solInfo.type
-    isDefEq ty expectedExpr
-  unless typeOk do
-    let rendered ← liftTermElabM do
-      let ty ← ppExpr (← instantiateMVars solInfo.type)
-      let exp ← ppExpr expectedExpr
-      pure s!"type mismatch: solution has type {ty} but the locked statement is {exp}"
-    fail rendered
-    return
   let some idx := env.getModuleIdx? submissionModule
     | fail s!"submission module {submissionModule} is not imported"
   let some data := env.header.moduleData[idx]?
@@ -164,6 +255,58 @@ meta def elabHorizonCheckCmd : CommandElab := fun stx => do
   unless bad.isEmpty do
     fail s!"nonstandard axioms: {bad}" sortedAxioms
     return
+  -- Theorem bodies are erased on export, so the `∃ e` proof cannot be inspected.
+  -- The submission must instead expose `def witness : Expr` and prove the
+  -- conjunction for that definition. A decoy literal cannot discharge the goal,
+  -- and a numeric computation stored in `witness` is still visible.
+  let mut witnessNames : Array Name := #[]
+  for ci in data.constants do
+    if ci.name.components.getLast? == some `witness then
+      witnessNames := witnessNames.push ci.name
+  if witnessNames.isEmpty then
+    fail "non-constructive witness: submission does not expose an explicit witness expression"
+    return
+  if witnessNames.size ≠ 1 then
+    fail s!"non-constructive witness: submission defines multiple witness expressions {witnessNames}"
+    return
+  let witnessName := witnessNames[0]!
+  let some witnessInfo := env.find? witnessName
+    | fail "non-constructive witness: submission does not expose an explicit witness expression"
+  let some witnessValue := witnessInfo.value?
+    | fail "non-constructive witness: submission does not expose an explicit witness expression (mark witness as `@[expose] def`)"
+  let inspected ← liftTermElabM do
+    let wty ← inferType witnessValue
+    let wty ← whnf wty
+    if wty.isConstOf nExpr then
+      checkClosedForm witnessValue
+    else
+      pure (.error "non-constructive witness: witness must be a ClosedForm.Expr")
+  match inspected with
+  | .error reason =>
+    fail reason
+    return
+  | .ok () => pure ()
+  let typeOk ← liftTermElabM do
+    let lang := mkConst (problemModule ++ `language)
+    let tgt := mkConst (problemModule ++ `target)
+    let w := mkConst witnessName
+    let allowed := mkApp2 (mkConst nAllowed) lang w
+    let evaluated := mkApp2 (mkConst nEval) (mkConst nZeroEnv) w
+    let eq := mkApp3 (mkConst ``Eq [Level.one]) (mkConst nReal) evaluated tgt
+    let expected := mkApp2 (mkConst ``And) allowed eq
+    let ty ← instantiateMVars solInfo.type
+    let ok ← isDefEq ty expected
+    if ok then
+      pure (none : Option String)
+    else
+      let got ← ppExpr ty
+      let exp ← ppExpr expected
+      pure (some s!"type mismatch: solution has type {got} but the locked statement is {exp}")
+  match typeOk with
+  | some rendered =>
+    fail rendered
+    return
+  | none => pure ()
   emit true "ok" sortedAxioms
   logInfo m!"HORIZON_RESULT verified {solName} axioms={sortedAxioms}"
 

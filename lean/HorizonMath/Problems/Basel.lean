@@ -1,10 +1,9 @@
 /-
 Basel problem.
 
-The locked target is the series `∑' n, 1 / (n + 1)²`. The closed form `π² / 6`
-may use rational literals, `π`, and the field operations `+ - * / ^`.
-`zeta` and infinite sums are not in the language, so neither `ζ(2)` nor the
-series itself is a legal witness.
+The locked target is the series `∑' n, 1 / (n + 1)²`.
+A witness may use rational literals, `π`, and the field operations `+ - * / ^`.
+`zeta` and infinite sums are not in the language.
 -/
 module
 

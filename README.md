@@ -195,7 +195,7 @@ Each validator documents its expected input format in its docstring.
 
 ## Lean 4 formal verification
 
-Calibration problems whose closed forms are known can be checked by the Lean 4 kernel, not only by high-precision numerics. A submission is a Lean file that proves the locked statement
+Closed forms can be checked by the Lean 4 kernel, not only by high-precision numerics. The catalog has four calibration problems with reference proofs, plus the ten tier-0 problems (`solvability` 0) whose targets are the classical definitions and whose allowlists admit the known closed forms. A tier-0 entry without `reference_proof` is statement-only: the kernel checks a submission, and the repository does not yet ship a proof of the closed form. A submission is a Lean file that proves the locked statement
 
 ```lean
 ∃ e : ClosedForm.Expr, Allowed language e ∧ eval zeroEnv e = target
@@ -231,7 +231,11 @@ uv run python scripts/evaluate.py --mode lean --problem-id leibniz_series \
   --llm-output lean/HorizonMath/Reference/Leibniz.lean
 uv run python scripts/evaluate.py --mode lean --problem-id geometric_series \
   --llm-output lean/HorizonMath/Reference/Geometric.lean
+uv run python scripts/evaluate.py --mode lean --problem-id w4_watson_integral \
+  --llm-output path/to/submission.lean
 ```
+
+The ten tier-0 ids are `w4_watson_integral`, `box_integral_b5_neg2`, `elliptic_k_moment_3`, `elliptic_k2_e_moment`, `airy_moment_a4`, `central_binomial_s5`, `resultant_chebyshev`, `mzv_reduction_zeta_3_3_3`, `stieltjes_gamma_1`, and `mahler_x_3_y_3_1_5xy`.
 
 A model response may be a raw `.lean` file or a markdown fence. The file must `import` the problem module (`HorizonMath.Problems.Basel`, and so on) and Mathlib. It must not import `HorizonMath.Reference` or `HorizonMath.Verify`.
 
