@@ -26,9 +26,12 @@ lemma target_eq_sqrt_pi : target = Real.sqrt Real.pi := by
   rw [hfun, hsqrt] at h
   exact h
 
-theorem solution : statement := by
-  unfold statement Statement
-  refine ⟨CF.sqrt CF.pi, ?_, ?_⟩
-  · decide
-  · simp only [CF.sqrt, CF.pi, eval_sqrt, eval_pi]
+@[expose] def witness : Expr := CF.sqrt CF.pi
+
+theorem solution : Allowed language witness ∧ eval zeroEnv witness = target := by
+  constructor
+  · unfold witness
+    decide
+  · unfold witness
+    simp only [CF.sqrt, CF.pi, eval_sqrt, eval_pi]
     exact target_eq_sqrt_pi.symm

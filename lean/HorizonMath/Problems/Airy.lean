@@ -2,8 +2,7 @@
 Fourth Airy moment `a₄ = ∫_0^∞ Ai(x)⁴ dx`.
 
 The prompt defines `Ai(x) = π⁻¹ ∫_0^∞ cos(t³/3 + x t) dt` as an improper
-Riemann integral. The closed form is `log 3 / (24 π²)`. There is no Airy
-operation in the language.
+Riemann integral. There is no Airy operation in the language.
 -/
 module
 

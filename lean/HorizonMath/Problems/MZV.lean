@@ -1,8 +1,7 @@
 /-
 Multiple zeta value `ζ(3,3,3) = ∑_{n₁ > n₂ > n₃ ≥ 1} (n₁ n₂ n₃)^{-3}`.
 
-The closed form `ζ(3)³/6 - ζ(3)ζ(6)/2 + ζ(9)/3` uses only `ζ` and arithmetic.
-`π` is not required, and the triple sum is not an expression.
+The triple sum is not an expression.
 -/
 module
 

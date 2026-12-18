@@ -10,9 +10,7 @@ with the explicit Legendre sum
 
   `Pₘ(x) = ∑_{k=0}^{⌊m/2⌋} (-1)ᵏ C(m,k) C(2m-2k, m) x^{m-2k} / 2ᵐ`.
 
-The locked target is this real product. It is not the cast of
-`Polynomial.resultant`: that rational is an allowed `CF.rat` literal, so a
-target defined as the resultant itself would be witnessed by `rfl`.
+The locked target is this real product.
 -/
 module
 

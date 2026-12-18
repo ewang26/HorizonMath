@@ -28,11 +28,15 @@ lemma target_eq_pi_sq_div_six : target = Real.pi ^ 2 / 6 := by
   rw [← hshift, h]
   exact hasSum_zeta_two.tsum_eq
 
-theorem solution : statement := by
-  unfold statement Statement
-  refine ⟨CF.div (CF.pow CF.pi (CF.rat 2)) (CF.rat 6), ?_, ?_⟩
-  · decide
-  · simp only [CF.div, CF.pow, CF.pi, CF.rat, eval_div, eval_pow, eval_pi, eval_rational]
+@[expose] def witness : Expr :=
+  CF.div (CF.pow CF.pi (CF.rat 2)) (CF.rat 6)
+
+theorem solution : Allowed language witness ∧ eval zeroEnv witness = target := by
+  constructor
+  · unfold witness
+    decide
+  · unfold witness
+    simp only [CF.div, CF.pow, CF.pi, CF.rat, eval_div, eval_pow, eval_pi, eval_rational]
     rw [target_eq_pi_sq_div_six]
     rw [Rat.cast_ofNat (α := ℝ) 2, Rat.cast_ofNat (α := ℝ) 6]
     rw [Real.rpow_two]

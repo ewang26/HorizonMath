@@ -1,9 +1,9 @@
 /-
 Geometric series.
 
-The locked target is `∑' n, (1/2)^n`. The closed form `1 / (1 - 1/2)` may use
-rational literals and `+ - * /` only. `π` is not permitted, which keeps this
-allowlist distinct from the Basel and Leibniz problems.
+The locked target is `∑' n, (1/2)^n`.
+A witness may use rational literals and `+ - * /` only.
+`π` is not permitted, which keeps this allowlist distinct from the Basel and Leibniz problems.
 -/
 module
 

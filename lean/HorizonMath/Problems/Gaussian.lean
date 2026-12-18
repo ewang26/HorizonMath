@@ -1,9 +1,9 @@
 /-
 Gaussian integral.
 
-The locked target is `∫ x : ℝ, exp(-x²)`. The closed form `√π` may use rational
-literals, `π`, `sqrt`, and the field operations. The integral sign is not an
-operation of the embedding, and `exp` is not permitted for this problem.
+The locked target is `∫ x : ℝ, exp(-x²)`.
+A witness may use rational literals, `π`, `sqrt`, and the field operations.
+The integral sign is not an operation of the embedding, and `exp` is not permitted.
 -/
 module
 

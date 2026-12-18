@@ -1,9 +1,7 @@
 /-
 Box integral `B₅(-2) = ∫_{[0,1]⁵} ‖x‖⁻² dx` with the Euclidean norm.
 
-The closed form in Borwein–Chan–Crandall is a combination of `π`, Catalan's
-constant, `log`, `√`, `ζ`, the inverse-tangent integral `Ti₂`, real
-polylogarithms, and Clausen functions. The integral itself is not a witness.
+The integral itself is not a witness.
 -/
 module
 

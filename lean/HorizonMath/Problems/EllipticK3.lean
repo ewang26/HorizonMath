@@ -2,8 +2,7 @@
 Third moment of the complete elliptic integral of the first kind.
 
 `K(k) = ∫_0^{π/2} (1 - k² sin² θ)^{-1/2} dθ` is the modulus convention, and the
-locked target is `∫_0^1 K(k)³ dk`. The closed form is a rational multiple of
-`Γ(1/4)⁸ / π²`. `K` itself is not an operation.
+locked target is `∫_0^1 K(k)³ dk`. `K` itself is not an operation.
 -/
 module
 

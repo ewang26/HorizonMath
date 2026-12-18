@@ -1,8 +1,8 @@
 /-
 Logarithmic Mahler measure of `x³ + y³ + 1 - 5xy`.
 
-`m(Q) = ∫_{[0,1]²} log |Q(e^{2π i t}, e^{2π i s})| dt ds`. The closed form is
-`log 5 - (2/5³) ₄F₃(4/3, 5/3, 1, 1; 2, 2, 2; 27/125)`.
+`m(Q) = ∫_{[0,1]²} log |Q(e^{2π i t}, e^{2π i s})| dt ds`.
+The integral itself is not an expression.
 -/
 module
 

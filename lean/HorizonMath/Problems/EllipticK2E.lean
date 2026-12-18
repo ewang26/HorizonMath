@@ -1,8 +1,8 @@
 /-
 Mixed moment `∫_0^1 K(k)² E(k) dk` in the modulus convention.
 
-`E(k) = ∫_0^{π/2} √(1 - k² sin² θ) dθ`. The closed form is a rational multiple
-of `Γ(1/4)⁸ / π²`, with the same language as the third moment of `K`.
+`E(k) = ∫_0^{π/2} √(1 - k² sin² θ) dθ`.
+`K` and `E` are not operations.
 -/
 module
 

@@ -216,6 +216,10 @@ def _lean_env() -> dict[str, str]:
 def _classify_reason(reason: str) -> str:
     if reason.startswith("type mismatch"):
         return "type_mismatch"
+    if reason.startswith("smuggled numeral"):
+        return "smuggled_numeral"
+    if reason.startswith("non-constructive witness"):
+        return "nonconstructive_witness"
     if reason.startswith("submission declares axioms"):
         return "custom_axiom"
     if reason.startswith("nonstandard axioms"):
@@ -229,6 +233,44 @@ def _classify_reason(reason: str) -> str:
     if "not found" in reason or "does not define" in reason:
         return "missing_solution"
     return "verification"
+
+
+_DIAG_HEADER = re.compile(r"^(?:error|warning|info):")
+
+
+def extract_compile_errors(output: str, *, max_chars: int = 12000, tail_lines: int = 40) -> str:
+    """Return every ``error:`` diagnostic, including indented continuations.
+
+    ``lake build`` prints warnings after the real errors. Keeping only the
+    tail of the log drops those errors on files with a long warning list.
+    A block runs from an ``error:`` header through the following lines until
+    the next ``error:``, ``warning:``, or ``info:`` header. The generic
+    ``error: build failed`` trailer is omitted when a real diagnostic exists.
+    If the log has no ``error:`` header, the last ``tail_lines`` are returned.
+    """
+    lines = output.splitlines()
+    blocks: list[str] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.startswith("error:"):
+            block = [line]
+            index += 1
+            while index < len(lines) and _DIAG_HEADER.match(lines[index]) is None:
+                block.append(lines[index])
+                index += 1
+            text = "\n".join(block).strip()
+            if text != "error: build failed":
+                blocks.append(text)
+            continue
+        index += 1
+    if not blocks:
+        tail = "\n".join(lines[-tail_lines:])
+        return tail or "Lean exited without a kernel result"
+    rendered = "\n\n".join(blocks)
+    if len(rendered) > max_chars:
+        rendered = rendered[:max_chars].rstrip() + "\n… (error output truncated)"
+    return rendered
 
 
 def _parse_horizon_result(output: str) -> Optional[dict]:
@@ -322,12 +364,11 @@ def evaluate_lean_submission(
 
     parsed = _parse_horizon_result(output)
     if parsed is None:
-        tail = "\n".join(output.strip().splitlines()[-40:])
         return LeanEvaluationResult(
             problem_id=problem_id,
             success=False,
             error_type="compile_error",
-            error_message=tail or "Lean exited without a kernel result",
+            error_message=extract_compile_errors(output),
         )
     axioms = list(parsed.get("axioms") or [])
     if parsed.get("ok") is True:

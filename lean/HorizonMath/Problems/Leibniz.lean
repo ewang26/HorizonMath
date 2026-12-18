@@ -1,9 +1,10 @@
 /-
-Leibniz series for π.
+Leibniz series.
 
 The locked target is the limit of the partial sums
-`∑_{i < k} (-1)^i / (2i + 1)`. The closed form `π / 4` may use rational
-literals, `π`, and `+ - * /`. `arctan` is not in the language.
+`∑_{i < k} (-1)^i / (2i + 1)`.
+A witness may use rational literals, `π`, and `+ - * /`.
+`arctan` is not in the language.
 -/
 module
 

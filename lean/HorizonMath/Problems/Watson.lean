@@ -2,8 +2,7 @@
 Four-dimensional Watson integral `W₄`.
 
 The locked target is `π⁻⁴ ∫_{[0,π]⁴} dx / (4 - ∑ cos xᵢ)`.
-The closed form uses `π`, `Γ`, `√`, and two `₄F₃` series. Bessel functions are
-not in the language, and neither is the integral.
+Bessel functions are not in the language, and neither is the integral.
 -/
 module
 
