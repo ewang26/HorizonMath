@@ -193,6 +193,62 @@ def proposed_solution():
 
 Each validator documents its expected input format in its docstring.
 
+## Lean 4 formal verification
+
+Calibration problems whose closed forms are known can be checked by the Lean 4 kernel, not only by high-precision numerics. A submission is a Lean file that proves the locked statement
+
+```lean
+∃ e : ClosedForm.Expr, Allowed language e ∧ eval zeroEnv e = target
+```
+
+`language` is the problem's allowlist of rational literals, named constants (`pi`, `e`), variables, and operations (`add`, `sub`, `mul`, `div`, `pow`, `sqrt`, `exp`, `log`, `sin`, `cos`, `gamma`, `zeta`, …). `Allowed` is decided inside Lean, so a witness that uses `zeta` on the Basel problem, or an integral for the Gaussian problem, is not a proof of the statement. The target and `eval` are compiled from the project in `lean/`; the submission cannot replace them.
+
+The harness then reads the kernel's axiom dependencies. A proof is accepted only when every declaration in the submission module depends solely on `propext`, `Classical.choice`, and `Quot.sound`. That rejects `sorry` / `admit`, custom `axiom`s, and `native_decide` (which adds a fresh axiom). `implemented_by` is rejected by inspecting the environment, and `debug.skipKernelTC` is rejected because it can bypass the kernel.
+
+### Setup
+
+The Lean project is `lean/` and tracks Mathlib `v4.37.1`. From a machine with [elan](https://github.com/leanprover/elan):
+
+```bash
+cd lean
+lake exe cache get   # download Mathlib oleans; do this before building
+lake build
+```
+
+`lake exe cache get` is what avoids compiling Mathlib from source. The first `lake update` in a fresh checkout materializes the packages pinned in `lean/lake-manifest.json`.
+
+### Run a check
+
+Reference proofs for the calibration problems live in `lean/HorizonMath/Reference/`. They are ordinary submissions: each defines a top-level `solution` of the locked `statement`.
+
+```bash
+uv run python scripts/evaluate.py --mode lean --list-problems
+uv run python scripts/evaluate.py --mode lean --problem-id basel \
+  --llm-output lean/HorizonMath/Reference/Basel.lean --json
+uv run python scripts/evaluate.py --mode lean --problem-id gaussian_integral \
+  --llm-output lean/HorizonMath/Reference/Gaussian.lean
+uv run python scripts/evaluate.py --mode lean --problem-id leibniz_series \
+  --llm-output lean/HorizonMath/Reference/Leibniz.lean
+uv run python scripts/evaluate.py --mode lean --problem-id geometric_series \
+  --llm-output lean/HorizonMath/Reference/Geometric.lean
+```
+
+A model response may be a raw `.lean` file or a markdown fence. The file must `import` the problem module (`HorizonMath.Problems.Basel`, and so on) and Mathlib. It must not import `HorizonMath.Reference` or `HorizonMath.Verify`.
+
+### Add a problem
+
+1. Add `lean/HorizonMath/Problems/<Name>.lean` with an exposed `language`, `target`, and `statement`. Copy an existing problem and edit the allowlist. The field is `varNames` in Lean (the identifier `variables` is a keyword) and `variables` in JSON.
+2. Import the module from `lean/HorizonMath.lean`.
+3. Append an entry to `data/lean_problems.json` with the same allowlist, the module name, and `statement`.
+4. Optionally add a `sorry`-free reference proof under `lean/HorizonMath/Reference/` and point `reference_proof` at it.
+5. Refresh the lockfile so the harness still matches the sources:
+
+```bash
+uv run python scripts/evaluate.py --update-lean-lock
+```
+
+`data/lean_locked_sources.json` records hashes of the statement, the AST, and the checker. The evaluator refuses to run when those files differ from the lock, which is how a local edit of the target is reported as tampering rather than as a successful proof.
+
 ## Contributing Problems
 
 We welcome new problem contributions! To propose a problem, open a GitHub issue with the following:
