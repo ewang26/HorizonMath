@@ -88,17 +88,22 @@ def get_lean_problem(problem_id: str, problems: Optional[list[dict]] = None) -> 
 
 
 def locked_source_paths() -> list[Path]:
-    """Sources the submission is not allowed to replace."""
+    """Sources the submission is not allowed to replace.
+
+    Every Lean file that defines a target is hashed. Reference proofs and
+    submission scratch files are not part of the lock.
+    """
     paths = [
         LEAN_ROOT / "lakefile.toml",
         LEAN_ROOT / "lean-toolchain",
         LEAN_ROOT / "lake-manifest.json",
         LEAN_ROOT / "HorizonMath.lean",
-        LEAN_ROOT / "HorizonMath" / "ClosedForm.lean",
-        LEAN_ROOT / "HorizonMath" / "Verify.lean",
     ]
-    problems = LEAN_ROOT / "HorizonMath" / "Problems"
-    paths.extend(sorted(problems.glob("*.lean")))
+    root = LEAN_ROOT / "HorizonMath"
+    for path in sorted(root.rglob("*.lean")):
+        if path.relative_to(root).parts[0] in {"Reference", "Submission"}:
+            continue
+        paths.append(path)
     return paths
 
 

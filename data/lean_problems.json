@@ -74,5 +74,185 @@
       "operations": ["add", "sub", "mul", "div"]
     },
     "reference_proof": "lean/HorizonMath/Reference/Geometric.lean"
+  },
+  {
+    "id": "w4_watson_integral",
+    "title": "Four-dimensional Watson integral",
+    "domain": "special_functions",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Watson",
+    "statement": "HorizonMath.Problems.Watson.statement",
+    "description": "W₄ = π⁻⁴ ∫_{[0,π]⁴} dx / (4 - ∑ cos xᵢ). The witness may use π, Γ, √, and ₄F₃, not the integral and not a Bessel function.",
+    "target_lean": "(Real.pi ^ 4)⁻¹ * ∫ x in cube (d := 4) Real.pi, watsonIntegrand",
+    "closed_form": "(√3 / π^(3/2)) (A - B), two ₄F₃ values at argument 1",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["sqrt", "gamma", "hyper", "add", "sub", "mul", "div", "pow"]
+    }
+  },
+  {
+    "id": "box_integral_b5_neg2",
+    "title": "Five-dimensional box integral B₅(-2)",
+    "domain": "special_functions",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Box",
+    "statement": "HorizonMath.Problems.Box.statement",
+    "description": "B₅(-2) = ∫_{[0,1]⁵} ‖x‖⁻² dx. The witness may use π, Catalan's constant, logs, zeta, dilogarithms, and Clausen functions, not the integral.",
+    "target_lean": "∫ x in cube (d := 5) 1, boxIntegrand",
+    "closed_form": "expression in π, Catalan's constant, logs, and zeta values",
+    "language": {
+      "rationals": true,
+      "constants": ["pi", "catalan"],
+      "variables": [],
+      "operations": ["neg", "sqrt", "log", "zeta", "ti2", "add", "sub", "mul", "div", "pow", "polylog", "clausenSin", "clausenCos"]
+    }
+  },
+  {
+    "id": "elliptic_k_moment_3",
+    "title": "Third moment of the complete elliptic integral K",
+    "domain": "special_functions",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.EllipticK3",
+    "statement": "HorizonMath.Problems.EllipticK3.statement",
+    "description": "∫₀¹ K(k)³ dk with K(k) = ∫₀^{π/2} (1 - k² sin² θ)^{-1/2} dθ. The witness may use π and Γ, not K itself.",
+    "target_lean": "∫ k in Ico (0 : ℝ) 1, ellipK k ^ 3",
+    "closed_form": "3 Γ(1/4)^8 / (1280 π²)",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["gamma", "add", "sub", "mul", "div", "pow"]
+    }
+  },
+  {
+    "id": "elliptic_k2_e_moment",
+    "title": "Moment of K(k)² E(k)",
+    "domain": "special_functions",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.EllipticK2E",
+    "statement": "HorizonMath.Problems.EllipticK2E.statement",
+    "description": "∫₀¹ K(k)² E(k) dk, modulus convention. The witness may use π and Γ, not K or E.",
+    "target_lean": "∫ k in Ico (0 : ℝ) 1, ellipK k ^ 2 * ellipE k",
+    "closed_form": "Γ(1/4)^8 / (640 π²)",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["gamma", "add", "sub", "mul", "div", "pow"]
+    }
+  },
+  {
+    "id": "airy_moment_a4",
+    "title": "Fourth moment of the Airy function",
+    "domain": "special_functions",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Airy",
+    "statement": "HorizonMath.Problems.Airy.statement",
+    "description": "a₄ = ∫₀^∞ Ai(x)⁴ dx with Ai(x) = π⁻¹ ∫₀^∞ cos(t³/3 + x t) dt. The witness may use π and log, not Ai.",
+    "target_lean": "∫ x in Ici (0 : ℝ), airyAi x ^ 4",
+    "closed_form": "log 3 / (24 π²)",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["log", "mul", "div", "pow"]
+    }
+  },
+  {
+    "id": "central_binomial_s5",
+    "title": "Central-binomial series S₅",
+    "domain": "number_theory",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.CentralBinomial",
+    "statement": "HorizonMath.Problems.CentralBinomial.statement",
+    "description": "S₅ = ∑_{n≥1} 1/(n⁵ C(2n, n)). The witness may use π, √, zeta, and Hurwitz zeta, not the binomial series.",
+    "target_lean": "∑' n, centralBinomialTerm n",
+    "closed_form": "-(19/3) ζ(5) + (2/3) ζ(2) ζ(3) + (π √3 / 72) (ζ(4, 1/3) - ζ(4, 2/3))",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["neg", "sqrt", "zeta", "add", "sub", "mul", "div", "pow", "hurwitzZeta"]
+    }
+  },
+  {
+    "id": "resultant_chebyshev",
+    "title": "Resultant of T₃₀ and P₂₀",
+    "domain": "algebra",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Resultant",
+    "statement": "HorizonMath.Problems.Resultant.statement",
+    "description": "Res(T₃₀, P₂₀) as the real cosine product ((2^29)^20) ∏_{k=1}^{30} P₂₀(cos((2k-1)π/60)). The witness is a rational built from multiplication and division. The target is not a rational literal and not Polynomial.resultant.",
+    "target_lean": "((2 : ℝ) ^ (29 : ℕ)) ^ (20 : ℕ) * ∏ k ∈ Finset.Icc 1 30, legendrePoly 20 (Real.cos ((2 * (k : ℝ) - 1) * Real.pi / 60))",
+    "closed_form": "explicit rational, not stored as the target",
+    "language": {
+      "rationals": true,
+      "constants": [],
+      "variables": [],
+      "operations": ["mul", "div"]
+    }
+  },
+  {
+    "id": "mzv_reduction_zeta_3_3_3",
+    "title": "Reduction of ζ(3,3,3)",
+    "domain": "number_theory",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.MZV",
+    "statement": "HorizonMath.Problems.MZV.statement",
+    "description": "Strict ζ(3,3,3) = ∑_{n₁>n₂>n₃≥1} 1/(n₁ n₂ n₃)³. The witness may use zeta values and arithmetic, not the multiple sum.",
+    "target_lean": "∑' p, mzvTerm p",
+    "closed_form": "ζ(3)³/6 - ζ(3) ζ(6)/2 + ζ(9)/3",
+    "language": {
+      "rationals": true,
+      "constants": [],
+      "variables": [],
+      "operations": ["zeta", "add", "sub", "mul", "div", "pow"]
+    }
+  },
+  {
+    "id": "stieltjes_gamma_1",
+    "title": "First Stieltjes constant",
+    "domain": "number_theory",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Stieltjes",
+    "statement": "HorizonMath.Problems.Stieltjes.statement",
+    "description": "γ₁ = lim_{N→∞} (∑_{k=1}^N (log k)/k - (log N)²/2). No closed form is known. The allowlist is broad and still excludes naming the limit.",
+    "target_lean": "limUnder atTop stieltjesPartial",
+    "closed_form": "none known",
+    "language": {
+      "rationals": true,
+      "constants": ["pi", "e", "eulerMascheroni", "catalan"],
+      "variables": [],
+      "operations": ["neg", "sqrt", "exp", "log", "gamma", "zeta", "add", "sub", "mul", "div", "pow", "polylog", "hurwitzZeta"]
+    }
+  },
+  {
+    "id": "mahler_x_3_y_3_1_5xy",
+    "title": "Mahler measure of x³ + y³ + 1 - 5xy",
+    "domain": "number_theory",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Mahler",
+    "statement": "HorizonMath.Problems.Mahler.statement",
+    "description": "m(P) = ∫₀¹ ∫₀¹ log ‖x³ + y³ + 1 - 5xy‖ at x = e^{2πit}, y = e^{2πis}. The witness may use log and one ₄F₃, not the integral.",
+    "target_lean": "∫ t in 0..1, ∫ s in 0..1, log ‖Q (exp (2 π I t)) (exp (2 π I s))‖",
+    "closed_form": "log 5 - (2/125) ₄F₃(4/3, 5/3, 1, 1; 2, 2, 2; 27/125)",
+    "language": {
+      "rationals": true,
+      "constants": [],
+      "variables": [],
+      "operations": ["log", "hyper", "add", "sub", "mul", "div", "pow"]
+    }
   }
 ]

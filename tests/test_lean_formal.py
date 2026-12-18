@@ -33,10 +33,11 @@ def _reference(problem_id: str) -> str:
     return (REPO / _problem(problem_id)["reference_proof"]).read_text()
 
 
-@pytest.mark.parametrize(
-    "problem_id",
-    ["basel", "gaussian_integral", "leibniz_series", "geometric_series"],
-)
+def _proved_problem_ids() -> list[str]:
+    return [problem["id"] for problem in load_lean_problems() if problem.get("reference_proof")]
+
+
+@pytest.mark.parametrize("problem_id", _proved_problem_ids())
 def test_reference_proof_passes(problem_id):
     result = evaluate_lean_submission(_problem(problem_id), _reference(problem_id))
     assert result.success, result.error_message
@@ -88,6 +89,26 @@ theorem solution : statement := by
   · simp [eval_rational]
 """
     result = evaluate_lean_submission(_problem("geometric_series"), source)
+    assert result.success is False
+    assert result.error_type == "compile_error"
+
+
+def test_rational_witness_fails_on_watson():
+    source = """
+module
+public import HorizonMath.Problems.Watson
+
+public section
+open HorizonMath.ClosedForm
+open HorizonMath.Problems.Watson
+
+theorem solution : statement := by
+  unfold statement Statement
+  refine ⟨CF.rat 0, ?_, ?_⟩
+  · decide
+  · simp [eval_rational]
+"""
+    result = evaluate_lean_submission(_problem("w4_watson_integral"), source)
     assert result.success is False
     assert result.error_type == "compile_error"
 
@@ -203,7 +224,8 @@ def test_problem_catalog_matches_lean_allowlists():
         declared = language_from_lean(LEAN_DIR / "Problems" / f"{module}.lean")
         assert declared == problem["language"]
         assert problem["evaluation_mode"] == "lean_formal"
-        assert (REPO / problem["reference_proof"]).is_file()
+        if problem.get("reference_proof"):
+            assert (REPO / problem["reference_proof"]).is_file()
 
 
 def test_locked_manifest_matches_sources():
