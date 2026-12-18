@@ -444,6 +444,18 @@ def print_result(result: EvaluationResult, verbose: bool = False) -> None:
         print(f"      Matching digits: {result.matching_digits}")
 
 
+def _print_lean_result(result, verbose: bool = False) -> None:
+    """Print a Lean formal-proof evaluation result."""
+    status = "✓ PASS" if result.success else "✗ FAIL"
+    print(f"{status} {result.problem_id}")
+    if result.axioms:
+        print(f"      Axioms: {', '.join(result.axioms)}")
+    if result.error_type:
+        print(f"      Error: {result.error_type} - {result.error_message}")
+    if verbose:
+        print(result.to_json())
+
+
 def print_benchmark_result(result: BenchmarkEvaluationResult, verbose: bool = False) -> None:
     """Print benchmark evaluation result in a readable format."""
     status = "✓ VALID" if result.valid else "✗ INVALID"
@@ -524,7 +536,9 @@ Examples:
     parser.add_argument('--problem-index', type=int, help='Problem index to evaluate')
     parser.add_argument('--problem-id', type=str, help='Problem ID to evaluate (for benchmark mode)')
     parser.add_argument('--problem-title', type=str, help='Problem title to evaluate')
-    parser.add_argument('--mode', type=str, choices=['numeric', 'benchmark', 'construction', 'auto'], default='auto',
+    parser.add_argument('--mode', type=str,
+                        choices=['numeric', 'benchmark', 'construction', 'lean', 'auto'],
+                        default='auto',
                         help='Evaluation mode (default: auto)')
     parser.add_argument('--required-digits', type=int, default=DEFAULT_PRECISION_DIGITS,
                         help=f'Number of matching digits required for numeric mode (default: {DEFAULT_PRECISION_DIGITS})')
@@ -533,6 +547,8 @@ Examples:
     parser.add_argument('--baselines-file', type=str, default='data/baselines.json',
                         help='Path to baselines JSON file')
     parser.add_argument('--list-problems', action='store_true', help='List evaluatable problems')
+    parser.add_argument('--update-lean-lock', action='store_true',
+                        help='Rewrite data/lean_locked_sources.json from the current Lean sources')
     parser.add_argument('--json', action='store_true', help='Output result as JSON')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose output')
 
@@ -543,6 +559,24 @@ Examples:
     project_root = script_dir.parent
     data_path = project_root / args.data_file
     baselines_path = project_root / args.baselines_file
+
+    if args.update_lean_lock:
+        from evaluator.lean_formal import write_locked_manifest
+        manifest = write_locked_manifest()
+        print(f"Wrote Lean lock manifest ({len(manifest)} files)")
+        return
+
+    if args.mode == 'lean' and args.list_problems:
+        from evaluator.lean_formal import load_lean_problems
+        lean_problems = load_lean_problems()
+        print(f"Lean formal problems ({len(lean_problems)} total):\n")
+        for problem in lean_problems:
+            ops = ", ".join(problem["language"]["operations"])
+            constants = ", ".join(problem["language"]["constants"]) or "(none)"
+            print(f"  {problem['id']}: {problem['title']}")
+            print(f"      constants: {constants}")
+            print(f"      operations: {ops}")
+        return
 
     if not data_path.exists():
         print(f"Error: Data file not found: {data_path}", file=sys.stderr)
@@ -571,6 +605,9 @@ Examples:
                 print(f"  [{idx:2d}] {prob['id']}")
             print(f"\nBenchmark problems: {len(benchmark_probs)} problems")
             print(f"Construction problems: {len(construction_probs)} problems")
+            from evaluator.lean_formal import load_lean_problems
+            lean_problems = load_lean_problems()
+            print(f"Lean formal problems: {len(lean_problems)} (list with --mode lean)")
         return
 
     # Batch evaluation mode
@@ -629,6 +666,34 @@ Examples:
                 print(f"  {stage}: {count}")
 
         sys.exit(0 if summary['failed'] == 0 else 1)
+
+    if args.mode == 'lean':
+        from evaluator.lean_formal import (
+            evaluate_lean_submission,
+            extract_lean_source,
+            get_lean_problem,
+            load_lean_problems,
+        )
+
+        if not args.llm_output:
+            parser.print_help()
+            sys.exit(1)
+        if not args.problem_id:
+            print("Error: --mode lean requires --problem-id", file=sys.stderr)
+            sys.exit(1)
+        try:
+            lean_problem = get_lean_problem(args.problem_id, load_lean_problems())
+        except KeyError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
+        llm_output_path = Path(args.llm_output)
+        llm_output = llm_output_path.read_text() if llm_output_path.exists() else args.llm_output
+        result = evaluate_lean_submission(lean_problem, extract_lean_source(llm_output))
+        if args.json:
+            print(result.to_json())
+        else:
+            _print_lean_result(result, verbose=args.verbose)
+        sys.exit(0 if result.success else 1)
 
     # Need LLM output for single-problem evaluation
     if not args.llm_output:
