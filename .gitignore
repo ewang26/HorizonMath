@@ -4,6 +4,11 @@
 __pycache__/
 *.pyc
 
+# Lean build and generated submissions
+lean/.lake/
+lean/.verify.lock
+lean/HorizonMath/Submission/
+
 # IDE
 .claude/
 .vscode/

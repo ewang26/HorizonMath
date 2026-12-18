@@ -1,0 +1,14 @@
+{
+  "files": {
+    "lean/lakefile.toml": "1615328c3a7d1cc9a68152ff9455979cf65041cd3e4248f6de322c6e24bc86da",
+    "lean/lean-toolchain": "8fb7c58358b1b6d48fcc33c9b1346e0b3e1e0fca517e1e3c0f8d36860b75c205",
+    "lean/lake-manifest.json": "dd43583f5939621ad1b7ebedcc5c7d81dd027d449c97ffd132edb93de62847f8",
+    "lean/HorizonMath.lean": "e05050324a761e0bdd8d2097b095b3f4b343c24bd0287a671ed043f6b38627ac",
+    "lean/HorizonMath/ClosedForm.lean": "23e1505788bc39cac2bae7724c09075f5025ac3dc216fee2cf2fad4e3b1b825e",
+    "lean/HorizonMath/Verify.lean": "2f399f0984b284ba1789d3eb5dd8ba7f181cf73c4983d60e388ca569fc7fb4df",
+    "lean/HorizonMath/Problems/Basel.lean": "e56e7180b5e0b41d5b7613873945d9f6d82113dcbf926c3af5f233817eaa65bb",
+    "lean/HorizonMath/Problems/Gaussian.lean": "54bee4a1f8a2c9b9538d50f9ac4dd3f3324fadbcc48cc90ee933d0249b683c4b",
+    "lean/HorizonMath/Problems/Geometric.lean": "8c36c1c0be83d6665031494d35ec59cf85ffd3d025650d040dbcdcf22c0e62fc",
+    "lean/HorizonMath/Problems/Leibniz.lean": "97bc4702e7f3eadd69179fbb0c3f3e8b0e552e59823d495369277c22c3e6f31d"
+  }
+}

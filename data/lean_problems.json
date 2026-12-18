@@ -1,0 +1,78 @@
+[
+  {
+    "id": "basel",
+    "title": "Basel problem",
+    "domain": "number_theory",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Basel",
+    "statement": "HorizonMath.Problems.Basel.statement",
+    "description": "The series of reciprocal squares equals π²/6. The witness must be a closed-form expression, not the series and not ζ(2).",
+    "target_lean": "∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 2",
+    "closed_form": "π^2 / 6",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["add", "sub", "mul", "div", "pow"]
+    },
+    "reference_proof": "lean/HorizonMath/Reference/Basel.lean"
+  },
+  {
+    "id": "gaussian_integral",
+    "title": "Gaussian integral",
+    "domain": "special_functions",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Gaussian",
+    "statement": "HorizonMath.Problems.Gaussian.statement",
+    "description": "∫ exp(-x²) dx over ℝ equals √π. The witness may use π and sqrt, not the integral and not exp.",
+    "target_lean": "∫ x : ℝ, Real.exp (-x ^ 2)",
+    "closed_form": "√π",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["neg", "add", "sub", "mul", "div", "pow", "sqrt"]
+    },
+    "reference_proof": "lean/HorizonMath/Reference/Gaussian.lean"
+  },
+  {
+    "id": "leibniz_series",
+    "title": "Leibniz series",
+    "domain": "number_theory",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Leibniz",
+    "statement": "HorizonMath.Problems.Leibniz.statement",
+    "description": "The limit of partial sums of (-1)^i / (2i+1) equals π/4. The witness may use π and arithmetic, not arctan.",
+    "target_lean": "limUnder atTop (fun k => ∑ i ∈ Finset.range k, (-1 : ℝ) ^ i / (2 * i + 1))",
+    "closed_form": "π / 4",
+    "language": {
+      "rationals": true,
+      "constants": ["pi"],
+      "variables": [],
+      "operations": ["neg", "add", "sub", "mul", "div"]
+    },
+    "reference_proof": "lean/HorizonMath/Reference/Leibniz.lean"
+  },
+  {
+    "id": "geometric_series",
+    "title": "Geometric series",
+    "domain": "number_theory",
+    "solvability": 0,
+    "evaluation_mode": "lean_formal",
+    "lean_module": "HorizonMath.Problems.Geometric",
+    "statement": "HorizonMath.Problems.Geometric.statement",
+    "description": "∑ (1/2)^n equals 2. The witness may use rational arithmetic only; π is not permitted.",
+    "target_lean": "∑' n : ℕ, ((1 : ℝ) / 2) ^ n",
+    "closed_form": "1 / (1 - 1/2)",
+    "language": {
+      "rationals": true,
+      "constants": [],
+      "variables": [],
+      "operations": ["add", "sub", "mul", "div"]
+    },
+    "reference_proof": "lean/HorizonMath/Reference/Geometric.lean"
+  }
+]
