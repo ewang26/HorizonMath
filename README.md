@@ -9,17 +9,23 @@
 </p>
 
 <p align="center">
-  Erik Y. Wang*, Sumeet Motwani, James V. Roggeveen, Eliot Hodges, Dulhan Jayalath,<br>
-  Charles London, Kalyan Ramakrishnan, Cheng Zhang, Flaviu Cipcigan, Philip Torr, Alessandro Abate
+  <b>Accepted to ICLR 2027</b>
 </p>
 
 <p align="center">
-  University of Oxford · Benchmark · Harvard University · Princeton University · Ellison Institute of Technology
+  Erik Y. Wang*, Sumeet R. Motwani*, Eliot Hodges, Dulhan Jayalath, Charles London, Kalyan Ramakrishnan,<br>
+  Jakob Foerster, Cheng Zhang, Flaviu Cipcigan, Philip Torr, Alessandro Abate
 </p>
 
 <p align="center">
-  *Correspondence: <a href="mailto:erik.wang@dtc.ox.ac.uk">erik.wang@dtc.ox.ac.uk</a>
+  Stanford University · Benchmark · University of Oxford · Princeton University · Ellison Institute of Technology
 </p>
+
+<p align="center">
+  *Joint first authors. Correspondence: <a href="mailto:erikwang@stanford.edu">erikwang@stanford.edu</a>, <a href="mailto:sumeet.motwani@eng.ox.ac.uk">sumeet.motwani@eng.ox.ac.uk</a>
+</p>
+
+HorizonMath is an evaluation of frontier reasoning models on predominantly unsolved mathematical research problems. It includes automatic verifiers for checking proposed answers without requiring formal verification such as Lean.
 
 ## Setup
 
@@ -27,14 +33,9 @@
 uv sync
 ```
 
-Some validators require [SageMath](https://www.sagemath.org/). Install it separately (`brew install sage` on macOS, `sudo apt-get install -y sagemath` on Debian/Ubuntu). If Sage is not on your PATH, set `SAGE_CMD=/path/to/sage`.
+Some validators require [SageMath](https://www.sagemath.org/). Install it separately (see the [installation guide](https://doc.sagemath.org/html/en/installation/index.html)). If Sage is not on your PATH, set `SAGE_CMD=/path/to/sage`.
 
-Create a `.env` file with your API keys:
-
-```bash
-OPENAI_API_KEY=sk-...
-GEMINI_API_KEY=AIza...
-```
+Create a `.env` file with your API keys. You only need keys for the providers you use: `OPENROUTER_API_KEY` (default provider), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (also used by the compliance check).
 
 ## Problem Taxonomy
 
@@ -47,6 +48,12 @@ The default benchmark contains **113 problems** across 8 domains, classified by 
 
 Solvability 0 problems have known solutions and serve as a verification step for the evaluation pipeline and a calibration for models.
 
+### Pass criteria
+
+- `ground_truth_computable`: matches the reference value to 20 significant digits and passes the compliance check. For references with fewer than 20 digits, all but the last must match. Functions must match at every test point.
+- `benchmark_best_known`: valid and strictly better than the published baseline.
+- `new_construction`: satisfies every condition checked by the validator.
+
 ## Running the Benchmark
 
 The benchmark has a two-phase pipeline:
@@ -54,7 +61,7 @@ The benchmark has a two-phase pipeline:
 1. **Phase 1 — Generate responses** (`run_benchmark.py`): Prompts models and saves raw responses to `responses.jsonl`.
 2. **Phase 2 — Evaluate responses** (`evaluate_responses.py`): Evaluates saved responses against ground truths, validators, and baselines.
 
-This separation means you can re-evaluate responses without re-prompting models, and long-running generation survives interruptions via `--resume`.
+Responses can be re-evaluated without querying the model again, and interrupted runs can be continued with `--resume`.
 
 ### Running with tmux (recommended)
 
@@ -124,7 +131,14 @@ uv run scripts/evaluate_responses.py results/<run_dir>/ --force    # Re-evaluate
 uv run scripts/evaluate_responses.py results/<run_dir>/ --dataset extended
 ```
 
-The compliance reviewer uses Gemini 4 Neon with `xhigh` thinking by default.
+If any API calls failed in Phase 1, Phase 2 must be run with `--force`, since
+`evaluation.jsonl` already exists.
+
+Numerically correct answers to `ground_truth_computable` problems are also
+reviewed by an LLM, which rejects solutions that are not genuine closed forms
+(e.g., numerical integration, truncated series, or hardcoded values). The
+verdict is a strict majority of five votes. The default reviewer is Gemini 4
+Neon with `xhigh` thinking.
 To use GPT-5.6 Terra with high reasoning instead, set these values in the
 project-local `.env` file:
 
@@ -134,9 +148,9 @@ COMPLIANCE_MODEL=gpt-5.6-terra
 COMPLIANCE_REASONING_EFFORT=high
 ```
 
-The selected provider requires its corresponding API key. Missing keys, API
-failures, invalid responses, and inconclusive votes are recorded as
-`indeterminate`, never as compliant.
+The selected provider requires its corresponding API key. Failed calls and
+invalid responses count as indeterminate votes. Without a majority, the answer
+is recorded as `indeterminate` and does not pass.
 
 ### Output Structure
 
@@ -162,7 +176,7 @@ uv run scripts/run_benchmark.py --range 0-49 --provider openai --model gpt-5.2-p
 uv run scripts/run_benchmark.py --range 50-112 --provider openai --model gpt-5.2-pro
 ```
 
-Then merge the result directories into a single report:
+Evaluate each run with `evaluate_responses.py`, then merge the results:
 
 ```bash
 uv run scripts/aggregate_results.py results/openai_gpt-5.2-pro_*/ -o results/gpt-5.2-pro_combined/
@@ -188,10 +202,18 @@ uv run python scripts/evaluate.py --list-problems --dataset extended
 LLMs should output a `proposed_solution()` function:
 
 ```python
+# A constant: return a number
 def proposed_solution():
-    # For numeric problems: return a number
-    # For benchmark/construction problems: return a JSON-serializable dict/list
-    return {"n": 10, "basis": [0, 1, 2, 6, 9]}
+    from mpmath import mp
+    return mp.pi**2 / 6
+
+# A function: take the parameters named in the prompt and return a number
+def proposed_solution(n, x):
+    ...
+
+# Benchmark and construction problems: return a dict or list that can be converted to JSON
+def proposed_solution():
+    return {"n": 9, "basis": [0, 1, 2, 6, 9]}
 ```
 
 Each validator documents its expected input format in its docstring.
@@ -210,7 +232,7 @@ We welcome new problem contributions! To propose a problem, open a GitHub issue 
 | `benchmark_best_known` | A validator script **and** a baseline value with source citation |
 | `new_construction` | A validator script |
 
-You must also provide a justification of the numerics or validator script that you provide below, explaining the method(s) used.
+If you include a script, please explain the method it uses and why it's correct.
 
 ### Numerics scripts
 
@@ -233,28 +255,34 @@ if __name__ == "__main__":
 A validator checks whether a proposed construction is mathematically valid and returns metrics. It should export a single `validate(solution)` function:
 
 ```python
-from . import ValidationResult, success, failure
+from . import ValidationResult, parse_integer, success, failure
 
-def validate(solution):
+def validate(solution) -> ValidationResult:
     """
     Expected input format:
-        {"basis": [b0, b1, b2, ...]}
+        {"n": <int>, "basis": [b0, b1, b2, ...]}
     """
     # 1. Parse the input
-    if isinstance(solution, dict) and 'basis' in solution:
-        basis = solution['basis']
-    else:
-        return failure("Expected dict with 'basis' key")
+    try:
+        n = parse_integer(solution["n"])
+        basis = {parse_integer(b) for b in solution["basis"]}
+    except (KeyError, TypeError, ValueError) as e:
+        return failure(f"Could not parse solution: {e}")
+    if n < 1:
+        return failure("n must be positive")
 
-    # 2. Check mathematical validity
-    if not all_differences_covered(basis):
-        return failure("Not all differences covered", basis_size=len(basis))
+    # 2. Check that every k in {1, ..., n} is a difference of two basis elements
+    differences = {a - b for a in basis for b in basis}
+    missing = [k for k in range(1, n + 1) if k not in differences]
+    if missing:
+        return failure(f"{len(missing)} differences are missing", basis_size=len(basis))
 
-    # 3. Return success with metrics
+    # 3. Return the metrics
     return success(
         f"Valid basis of size {len(basis)}",
+        n=n,
         basis_size=len(basis),
-        ratio=len(basis)**2 / n
+        ratio=len(basis)**2 / n,
     )
 ```
 
@@ -273,8 +301,14 @@ For `benchmark_best_known` problems, provide a baseline entry for `data/baseline
   "baseline": {
     "value": "2.6390",
     "direction": "minimize",
-    "metric": "ratio |B|^2/n for a difference basis of [1, n-1]",
-    "metric_key": "ratio"
+    "metric": "Upper bound on the limit constant C = lim Delta(n)^2/n for difference bases",
+    "metric_key": "ratio",
+    "source": {
+      "title": "Mathematical exploration and discovery at scale",
+      "authors": ["Bogdan Georgiev", "Javier Gómez-Serrano", "Terence Tao", "Adam Zsolt Wagner"],
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2511.02864"
+    }
   }
 }
 ```
@@ -286,14 +320,16 @@ For `benchmark_best_known` problems, provide a baseline entry for `data/baseline
 ## Citation
 
 ```bibtex
-@article{wang2026horizonmath,
-  title     = {HorizonMath: Measuring AI Progress Toward Mathematical
+@inproceedings{wang2026horizonmath,
+  title     = {Measuring Progress in Reasoning Toward Mathematical
                Discovery with Automatic Verification},
-  author    = {Wang, Erik Y. and Motwani, Sumeet and Roggeveen, James V.
-               and Hodges, Eliot and Jayalath, Dulhan and London, Charles
-               and Ramakrishnan, Kalyan and Cipcigan, Flaviu
-               and Torr, Philip and Abate, Alessandro},
-  year      = {2026},
-  note      = {Working Draft}
+  author    = {Wang, Erik Y. and Motwani, Sumeet R. and Hodges, Eliot and
+               Jayalath, Dulhan and London, Charles and
+               Ramakrishnan, Kalyan and Foerster, Jakob and
+               Zhang, Cheng and Cipcigan, Flaviu and
+               Torr, Philip and Abate, Alessandro},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027},
+  note      = {To appear}
 }
 ```
