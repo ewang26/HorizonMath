@@ -5,6 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
@@ -28,6 +30,11 @@ from validators.autocorr_upper import (  # noqa: E402
 REPORT_DIR = ROOT / "reports/gpt56_pro_final_solutions"
 
 
+def _require_generated_reports() -> None:
+    if not (REPORT_DIR / "gpt56_pro_final_solutions.json").exists():
+        pytest.skip("generated GPT-5.6 report artifacts are not present in this checkout")
+
+
 def test_pre_existing_certificates_do_not_receive_new_solution_credit():
     assert (
         accepted_solution_classification("autocorr_upper", 1)
@@ -46,6 +53,7 @@ def test_pre_existing_certificates_do_not_receive_new_solution_credit():
 
 
 def test_generated_report_excludes_pre_existing_certificates_from_score():
+    _require_generated_reports()
     artifact = json.loads(
         (REPORT_DIR / "gpt56_pro_final_solutions.json").read_text()
     )
@@ -89,6 +97,7 @@ def test_generated_report_excludes_pre_existing_certificates_from_score():
 
 
 def test_fixed_certificates_match_reported_hashes_and_sizes():
+    _require_generated_reports()
     expected = {
         "autocorr_upper": (
             90_000,
@@ -109,6 +118,7 @@ def test_fixed_certificates_match_reported_hashes_and_sizes():
 
 
 def test_fixed_certificates_pass_and_results_are_json_serializable():
+    _require_generated_reports()
     validators = {
         "autocorr_upper": validate_autocorr,
         "autocorr_signed_upper": validate_signed_autocorr,
@@ -136,6 +146,7 @@ def test_fixed_certificates_pass_and_results_are_json_serializable():
 
 
 def test_generated_certificate_evidence_matches_updated_baselines():
+    _require_generated_reports()
     artifact = json.loads(
         (REPORT_DIR / "gpt56_pro_final_solutions.json").read_text()
     )
@@ -160,6 +171,7 @@ def test_generated_certificate_evidence_matches_updated_baselines():
 
 
 def test_public_report_uses_neutral_certificate_summary():
+    _require_generated_reports()
     markdown = (REPORT_DIR / "gpt56_pro_final_solutions.md").read_text()
 
     assert "## Pre-existing certificates — not scored (2)" in markdown

@@ -154,6 +154,7 @@ class RunConfig:
     problems_file: str
     output_dir: str
     reasoning_effort: str = DEFAULT_REASONING_EFFORT
+    dataset: str = "original"
 
 
 def is_pro_model(model: str) -> bool:
@@ -770,6 +771,13 @@ def main():
         help="Path to problems JSON file",
     )
     parser.add_argument(
+        "--dataset",
+        type=str,
+        default=None,
+        choices=["original", "113", "default", "extended", "131", "v2"],
+        help="Problem set: original/113 (default) or extended/131",
+    )
+    parser.add_argument(
         "--parallel",
         type=int,
         default=1,
@@ -815,10 +823,18 @@ def main():
                     parser.error(f"--{field} conflicts with saved {field} {value!r}")
                 setattr(args, field, value)
             args.reasoning_effort = saved.get("reasoning_effort", DEFAULT_REASONING_EFFORT)
+            saved_dataset = saved.get("dataset")
+            if saved_dataset:
+                if args.dataset not in (None, saved_dataset):
+                    parser.error(f"--dataset conflicts with saved dataset {saved_dataset!r}")
+                args.dataset = saved_dataset
         elif not args.provider or not args.model:
             parser.error("Resuming without config.json requires --provider and --model")
     elif args.provider is None:
         args.provider = "openrouter"
+
+    if args.dataset is None:
+        args.dataset = "original"
 
     if args.model is None:
         model_defaults = {
@@ -848,15 +864,15 @@ def main():
 
     # Paths
     project_root = Path(__file__).parent.parent
-    data_path = project_root / args.data_file
     results_base = project_root / "results"
 
-    if not data_path.exists():
-        print(f"Error: Data file not found: {data_path}", file=sys.stderr)
-        sys.exit(1)
-
     # Load problems
-    all_problems = load_problems(data_path)
+    from evaluate import load_cli_problems
+    try:
+        all_problems = load_cli_problems(project_root, args.dataset, args.data_file)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     # Build mapping from problem id to original index in the full list
     problem_id_to_index = {p["id"]: i for i, p in enumerate(all_problems)}
@@ -907,6 +923,7 @@ def main():
             problems_file=args.data_file,
             output_dir=str(output_dir),
             reasoning_effort=args.reasoning_effort,
+            dataset=args.dataset,
         )
         completed = set()
 

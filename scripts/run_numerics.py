@@ -60,10 +60,19 @@ def main():
     parser.add_argument("--timeout", type=int, default=600, help="Timeout per script in seconds (default: 600)")
     parser.add_argument("--force", action="store_true", help="Re-run even if numeric_value already exists")
     parser.add_argument("--parallel", type=int, default=4, help="Number of scripts to run in parallel (default: 4)")
+    parser.add_argument(
+        "--dataset",
+        type=str,
+        default="original",
+        choices=["original", "113", "default", "extended", "131", "v2"],
+        help="Problem set: original/113 (default) or extended/131",
+    )
     args = parser.parse_args()
 
     project_root = Path(__file__).parent.parent
-    problems_file = project_root / "data" / "problems_full.json"
+    sys.path.insert(0, str(project_root / "scripts"))
+    from dataset import load_dataset, normalize_dataset_name, ORIGINAL_PROBLEMS_PATH, EXTENDED_ADDITIONS_PATH
+
     numerics_dir = project_root / "numerics"
 
     # Use the venv python
@@ -71,10 +80,11 @@ def main():
     python_exe = str(venv_python) if venv_python.exists() else sys.executable
 
     # Load problems
-    with open(problems_file) as f:
-        problems = json.load(f)
+    dataset_name = normalize_dataset_name(args.dataset)
+    problems = load_dataset(dataset_name)
+    problems_file = ORIGINAL_PROBLEMS_PATH
 
-    print(f"Loaded {len(problems)} problems from {problems_file}")
+    print(f"Loaded {len(problems)} problems from dataset {dataset_name}")
     print(f"Using Python: {python_exe}")
     print()
 
@@ -166,11 +176,19 @@ def main():
 
                 print()
 
-    # Save results
+    # Save results back to the source file(s) for the selected dataset.
     if not args.dry_run and updated_count > 0:
-        with open(problems_file, "w") as f:
-            json.dump(problems, f, indent=2)
-        print(f"Updated {problems_file}")
+        original = json.loads(ORIGINAL_PROBLEMS_PATH.read_text())
+        original_ids = {problem["id"] for problem in original}
+        original_updated = [problem for problem in problems if problem["id"] in original_ids]
+        with open(ORIGINAL_PROBLEMS_PATH, "w") as f:
+            json.dump(original_updated, f, indent=2)
+        print(f"Updated {ORIGINAL_PROBLEMS_PATH}")
+        if dataset_name == "extended":
+            additions = [problem for problem in problems if problem["id"] not in original_ids]
+            with open(EXTENDED_ADDITIONS_PATH, "w") as f:
+                json.dump(additions, f, indent=2)
+            print(f"Updated {EXTENDED_ADDITIONS_PATH}")
 
     # Summary
     print(f"\nSummary:")

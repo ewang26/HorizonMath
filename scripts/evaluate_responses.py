@@ -41,6 +41,7 @@ from evaluate import (
     evaluate_construction_problem,
     determine_mode,
     load_problems,
+    load_cli_problems,
 )
 from evaluator import extract_proposed_solution, check_solution_compliance
 from baseline_comparator import load_baselines
@@ -495,6 +496,13 @@ def main():
         help="Path to problems JSON file",
     )
     parser.add_argument(
+        "--dataset",
+        type=str,
+        default=None,
+        choices=["original", "113", "default", "extended", "131", "v2"],
+        help="Problem set: original/113 (default) or extended/131. Defaults to the run config when present.",
+    )
+    parser.add_argument(
         "--baselines-file",
         type=str,
         default="data/baselines.json",
@@ -530,23 +538,24 @@ def main():
         print("Use --force to overwrite existing evaluation results.")
         sys.exit(1)
 
-    if not data_path.exists():
-        print(f"Error: Data file not found: {data_path}", file=sys.stderr)
-        sys.exit(1)
-
-    # Load problems and baselines
-    all_problems = load_problems(data_path)
-    baselines = load_baselines(baselines_path) if baselines_path.exists() else {}
-
-    # Build mapping from problem id to (index, problem)
-    problem_by_id = {p["id"]: (i, p) for i, p in enumerate(all_problems)}
-
-    # Load config if available
+    # Load config early so evaluation can reuse the generation dataset.
     config = {}
     config_path = results_dir / "config.json"
     if config_path.exists():
         with open(config_path) as f:
             config = json.load(f)
+
+    dataset = args.dataset or config.get("dataset") or "original"
+    try:
+        all_problems = load_cli_problems(project_root, dataset, args.data_file)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    baselines = load_baselines(baselines_path) if baselines_path.exists() else {}
+
+    # Build mapping from problem id to (index, problem)
+    problem_by_id = {p["id"]: (i, p) for i, p in enumerate(all_problems)}
 
     # Load responses
     responses = load_responses(responses_path)

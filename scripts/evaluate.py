@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Optional
 
 from evaluator import extract_proposed_solution, execute_sandboxed, evaluate_single
+from evaluator.sandbox import load_json_result
 
 # Default precision settings
 DEFAULT_PRECISION_DIGITS = 20  # Number of digits that must match
@@ -98,6 +99,16 @@ def load_problems(data_path: Path) -> list[dict]:
     """Load problems from the JSON file."""
     with open(data_path) as f:
         return json.load(f)
+
+
+def load_cli_problems(project_root: Path, dataset: str, data_file: str) -> list[dict]:
+    """Load problems for CLI entry points, honoring --dataset and --data-file."""
+    from dataset import resolve_problems
+
+    problems, _source = resolve_problems(
+        project_root, dataset=dataset, data_file=data_file
+    )
+    return problems
 
 
 def get_evaluatable_problems(problems: list[dict]) -> list[tuple[int, dict]]:
@@ -365,7 +376,12 @@ def evaluate_construction_problem(
             error_message=extraction.error_message or 'Could not extract proposed_solution() function from LLM output'
         )
 
-    execution = execute_sandboxed(extraction.code, timeout=EXECUTION_TIMEOUT, return_json=True)
+    validator = get_validator(problem_id)
+    exact_witness = getattr(validator, "exact_witness_transport", False)
+    execution = execute_sandboxed(
+        extraction.code, timeout=EXECUTION_TIMEOUT, return_json=True,
+        exact_witness=exact_witness,
+    )
     if not execution:
         return ConstructionEvaluationResult(
             problem_id=problem_id,
@@ -378,8 +394,9 @@ def evaluate_construction_problem(
         )
 
     try:
-        solution = json.loads(execution.output)
-    except json.JSONDecodeError as e:
+        decoder = load_json_result if exact_witness else json.loads
+        solution = decoder(execution.output)
+    except ValueError as e:
         return ConstructionEvaluationResult(
             problem_id=problem_id,
             problem_index=problem_index,
@@ -390,7 +407,6 @@ def evaluate_construction_problem(
             error_message=f'proposed_solution() did not return valid JSON: {e}'
         )
 
-    validator = get_validator(problem_id)
     try:
         validation_result = run_validator_with_timeout(validator, solution)
     except Exception as e:
@@ -530,6 +546,9 @@ Examples:
                         help=f'Number of matching digits required for numeric mode (default: {DEFAULT_PRECISION_DIGITS})')
     parser.add_argument('--data-file', type=str, default='data/problems_full.json',
                         help='Path to problems JSON file')
+    parser.add_argument('--dataset', type=str, default='original',
+                        choices=['original', '113', 'default', 'extended', '131', 'v2'],
+                        help='Problem set: original/113 (default) or extended/131')
     parser.add_argument('--baselines-file', type=str, default='data/baselines.json',
                         help='Path to baselines JSON file')
     parser.add_argument('--list-problems', action='store_true', help='List evaluatable problems')
@@ -544,11 +563,11 @@ Examples:
     data_path = project_root / args.data_file
     baselines_path = project_root / args.baselines_file
 
-    if not data_path.exists():
-        print(f"Error: Data file not found: {data_path}", file=sys.stderr)
+    try:
+        problems = load_cli_problems(project_root, args.dataset, args.data_file)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
-
-    problems = load_problems(data_path)
 
     # List problems mode
     if args.list_problems:

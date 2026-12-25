@@ -38,7 +38,7 @@ GEMINI_API_KEY=AIza...
 
 ## Problem Taxonomy
 
-The benchmark contains **113 problems** across 8 domains, classified by four fields in `data/problems_full.json`:
+The default benchmark contains **113 problems** across 8 domains, classified by four fields in `data/problems_full.json`. An extended **131-problem** set is also available: the original 113 plus 18 additional problems stored in `data/problems_extended_additions.json`. Select it with `--dataset extended` (aliases: `131`, `v2`). The default remains `--dataset original` (aliases: `113`, `default`).
 
 - **`domain`** (problem area): number_theory (20), special_functions (19), statistical_mechanics (15), discrete_geometry (15), combinatorics (13), spectral_theory (12), continuum_physics (10), coding_theory (9)
 - **`solvability`** (difficulty level): 0 (calibration, 10), 1 (likely solvable, 29), 2 (challenging, 66), 3 (possibly unsolvable, 8)
@@ -104,6 +104,7 @@ uv run scripts/run_benchmark.py --provider gemini --model gemini-4-carbon
 uv run scripts/run_benchmark.py --problem w4_watson_integral       # Single problem
 uv run scripts/run_benchmark.py --parallel 10                      # Parallel generation
 uv run scripts/run_benchmark.py --resume results/<run_dir>/        # Reuse the saved provider and model
+uv run scripts/run_benchmark.py --dataset extended                 # Original 113 plus 18 additional problems
 ```
 
 OpenAI GPT-5.6 models available to the runner are `gpt-5.6-sol`,
@@ -120,6 +121,7 @@ with the prompt. The SDK automatically continues long responses.
 ```bash
 uv run scripts/evaluate_responses.py results/<run_dir>/            # Evaluate all responses
 uv run scripts/evaluate_responses.py results/<run_dir>/ --force    # Re-evaluate from scratch
+uv run scripts/evaluate_responses.py results/<run_dir>/ --dataset extended
 ```
 
 The compliance reviewer uses Gemini 4 Neon with `xhigh` thinking by default.
@@ -178,6 +180,7 @@ The evaluation script (`scripts/evaluate.py`) can evaluate a single LLM solution
 uv run python scripts/evaluate.py --llm-output solution.txt --problem-index 34
 uv run python scripts/evaluate.py --llm-output solution.txt --problem-id diff_basis_upper --json
 uv run python scripts/evaluate.py --list-problems --mode benchmark
+uv run python scripts/evaluate.py --list-problems --dataset extended
 ```
 
 ### LLM Output Format
