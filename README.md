@@ -17,12 +17,12 @@ GEMINI_API_KEY=AIza...
 
 ## Problem Taxonomy
 
-The benchmark contains **128 problems** across 8 domains, classified by four fields in `data/problems_full.json`:
+The benchmark contains **131 problems** across 8 domains, classified by four fields in `data/problems_full.json`:
 
-- **`domain`** (problem area): number_theory (27), special_functions (19), statistical_mechanics (15), discrete_geometry (15), combinatorics (21), spectral_theory (12), continuum_physics (10), coding_theory (9)
-- **`solvability`** (difficulty level): 0 (calibration, 10), 1 (likely solvable, 31), 2 (challenging, 74), 3 (possibly unsolvable, 13)
-- **`output_type`** (artifact type): constant (56), function (15), formula_discovery (3), construction (54)
-- **`evaluation_mode`** (how answers are checked): ground_truth_computable (71), benchmark_best_known (33), new_construction (24)
+- **`domain`** (problem area): number_theory (29), special_functions (20), statistical_mechanics (15), discrete_geometry (15), combinatorics (18), spectral_theory (13), continuum_physics (11), coding_theory (10)
+- **`solvability`** (difficulty level): 0 (calibration, 10), 1 (likely solvable, 31), 2 (challenging, 78), 3 (possibly unsolvable, 12)
+- **`output_type`** (artifact type): constant (62), function (15), formula_discovery (3), construction (51)
+- **`evaluation_mode`** (how answers are checked): ground_truth_computable (77), benchmark_best_known (33), new_construction (21)
 
 Solvability 0 problems have known solutions and serve as a verification step for the evaluation pipeline and a calibration for models.
 
@@ -126,7 +126,7 @@ You can split a benchmark across parallel jobs using `--range` (0-based inclusiv
 
 ```bash
 uv run scripts/run_benchmark.py --range 0-49 --provider openai --model gpt-5.2-pro
-uv run scripts/run_benchmark.py --range 50-112 --provider openai --model gpt-5.2-pro
+uv run scripts/run_benchmark.py --range 50-130 --provider openai --model gpt-5.2-pro
 ```
 
 Then merge the result directories into a single report:
