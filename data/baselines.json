@@ -1672,5 +1672,81 @@
     },
     "verification_status": "verified",
     "search_notes": "Baseline from Monroe (2019), as stated in the problem description. The validator checks all 7-term APs and returns the coloring length under metric key 'length'."
+  },
+  {
+    "problem_id": "costas_array_order_32",
+    "baseline": {
+      "value": "unknown",
+      "direction": null,
+      "metric": "Existence of a Costas array of order 32 or 33",
+      "metric_key": null,
+      "source": {
+        "title": "Open problems in Costas arrays",
+        "authors": [
+          "Konstantinos Drakakis"
+        ],
+        "year": 2011,
+        "venue": "arXiv preprint",
+        "arxiv_id": "1102.5727",
+        "doi": null,
+        "theorem_reference": "Section 3.2.3",
+        "url": "https://arxiv.org/abs/1102.5727"
+      },
+      "result_type": "existence",
+      "notes": "No Costas array of order 32 or 33 is known; nonexistence is not proven."
+    },
+    "verification_status": "confirmed",
+    "search_notes": "Open status also stated in Jedwab & Wodlinger (2014), https://www.sfu.ca/~jed/Papers/Jedwab%20Wodlinger.%20Costas%20Deficiency.%202014.pdf OEIS A008404 added a(30) = 664 on Dec 2, 2026 (Z. Qin, 'The Costas arrays of order 30: data and code', Zenodo 2026, doi:10.5281/zenodo.24386513; all 664 are Welch/Golomb/corner-Lempel; not peer reviewed). Orders 32 and 33 remain open."
+  },
+  {
+    "problem_id": "pte_ideal_size_11",
+    "baseline": {
+      "value": "unknown",
+      "direction": null,
+      "metric": "Existence of an ideal PTE solution of size 11",
+      "metric_key": null,
+      "source": {
+        "title": "Computational Excursions in Analysis and Number Theory",
+        "authors": [
+          "Peter Borwein"
+        ],
+        "year": 2002,
+        "venue": "Springer (CMS Books in Mathematics)",
+        "arxiv_id": null,
+        "doi": "10.1007/978-0-387-21652-2",
+        "theorem_reference": "p. 85",
+        "url": "https://doi.org/10.1007/978-0-387-21652-2"
+      },
+      "result_type": "existence",
+      "notes": "No ideal PTE solution of size 11 is known."
+    },
+    "verification_status": "confirmed",
+    "search_notes": "Status re-checked 4 Dec 2026: Wikipedia (citing Borwein 2002, p. 85), Borwein-Lisonek-Percival 2003, and Nov 2026 preprints all state no ideal solution of size 11 is known."
+  },
+  {
+    "problem_id": "conway_99_graph",
+    "baseline": {
+      "value": "unknown",
+      "direction": null,
+      "metric": "Existence of a strongly regular graph srg(99,14,1,2)",
+      "metric_key": null,
+      "source": {
+        "title": "On the automorphism group of a putative Conway 99-graph",
+        "authors": [
+          "Patrick G. Cesarz",
+          "Andrew J. Woldar"
+        ],
+        "year": 2025,
+        "venue": "Algebraic Combinatorics 8(2), 379-398",
+        "arxiv_id": null,
+        "doi": "10.5802/alco.418",
+        "theorem_reference": "Abstract and Introduction",
+        "url": "https://doi.org/10.5802/alco.418"
+      },
+      "result_type": "existence",
+      "notes": "Open since Biggs (1969); Conway $1000 prize (2014)."
+    },
+    "verification_status": "confirmed",
+    "search_notes": "Wikipedia 'Conway's 99-graph problem' lists it as unsolved; Dec 2026 search found no construction or accepted nonexistence proof."
   }
 ]
