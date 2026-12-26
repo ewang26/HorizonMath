@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HorizonMath: Measuring Progress in Reasoning Toward Mathematical Discovery</title>
-  <meta name="description" content="HorizonMath is a benchmark of 113 predominantly unsolved problems across eight mathematical domains, with automated verification and six research discoveries reported in the August 2026 draft.">
+  <meta name="description" content="HorizonMath is a benchmark of 113 predominantly unsolved problems across eight mathematical domains, with automatic verification and five distinct results on problems classified as unsolved at benchmark assembly.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
@@ -55,7 +55,7 @@
   <div class="container">
     <h2>Overview</h2>
     <p class="abstract-text">
-      Can AI make progress on important, unsolved mathematical problems? We introduce <strong>HorizonMath</strong>, a benchmark of <strong>113 predominantly unsolved problems across eight domains</strong> in mathematics and the mathematical sciences, paired with an open-source evaluation framework. It targets the <strong>generator-verifier gap</strong>: problems where discovery requires mathematical insight, but candidate answers can be checked by straightforward computation. Unknown solutions make the benchmark resistant to data contamination. Across nine model configurations from seven frontier model families, most score below 10%. We report <strong>six distinct research discoveries</strong>: GPT-5.4 Pro finds three, and GPT-5.6 Sol Max reproduces these and finds three additional solutions. HorizonMath is an open challenge and growing community resource, where each verified solution is a candidate contribution to the mathematical literature.
+      Can AI make progress on important, unsolved mathematical problems? We introduce <strong>HorizonMath</strong>, a benchmark of <strong>113 predominantly unsolved problems across eight domains</strong> in mathematics and the mathematical sciences, paired with an open-source evaluation framework. It targets the <strong>generator-verifier gap</strong>: problems where discovery requires mathematical insight, but candidate answers can be checked by straightforward computation. Unknown solutions make the benchmark resistant to data contamination. Across nine model configurations from seven frontier model families, most score below 10%. On problems classified as unsolved when we assembled the benchmark, the models produced <strong>five distinct results</strong>. GPT-5.4 Pro improved a geometric construction and proposed a closed form for an integral. GPT-5.6 Sol Max reproduced both results and proposed three more closed forms.
     </p>
   </div>
 </section>
@@ -64,7 +64,7 @@
 <section id="benchmark" class="section">
   <div class="container">
     <h2>Benchmark Overview</h2>
-    <p>The August 2026 paper evaluates 113 problems: 10 solved calibration problems and 103 problems in the unsolved tiers at benchmark assembly.</p>
+    <p>The original 113-problem benchmark includes 10 calibration problems with known solutions and 103 problems classified as unsolved at the time of collection.</p>
 
     <div class="stats-row">
       <div class="stat">
@@ -118,27 +118,32 @@
   </div>
 </section>
 
-<!-- Key Results: August draft, Figure 4 and Section 6 -->
+<!-- Corrected results for the original 113-problem evaluation -->
 <section id="key-results" class="section">
   <div class="container">
     <h2>Key Results</h2>
-    <p><strong>Six distinct discoveries across the unsolved tiers.</strong> GPT-5.6 Sol Max leads with 13 accepted solutions out of 113 problems (11.5%), including seven calibration problems and six unsolved-tier problems.</p>
+    <p><strong>GPT-5.6 Sol Max leads with 12 of 113 problems (10.6%).</strong> It passed seven calibration problems and five problems in the unsolved tiers.</p>
+    <aside id="ramsey-correction" aria-labelledby="ramsey-heading">
+      <h3 id="ramsey-heading">Correction to the diagonal Ramsey result</h3>
+      <p>The original validator accepted a pair if either inequality held. The proof requires both. The submitted certificate for the exponential base <strong>3.6961</strong> fails the <a href="https://github.com/ewang26/HorizonMath/blob/19294cbc2401a53769a268c6cc42ba9155691bdf/validators/ramsey_asymptotic.py#L277-L307">corrected check</a>. We removed Ramsey credit from all three affected models, reducing the number of distinct results from six to five.</p>
+      <p><a href="https://arxiv.org/abs/2609.14525">Lu and Wang</a> independently proved a stronger bound of <span class="math">R(k,k) \le 3.69507^k</span> for sufficiently large <span class="math">k</span>. We thank <a href="https://github.com/ewang26/HorizonMath/issues/10">carlostoledo1891</a> for reporting the validator error.</p>
+    </aside>
     <figure class="performance-figure">
       <a href="static/model-performance.png" target="_blank" rel="noopener" aria-label="Open model performance figure at full resolution">
-        <img src="static/model-performance.png" width="2130" height="700" alt="Figure 4 from the paper: solve rates across nine model configurations on all 113 problems, the ten calibration problems, and the unsolved tiers. GPT-5.6 Sol Max leads at 11.5% overall, 70% on calibration, and six unsolved-tier solutions. Full values are available in the results table below.">
+        <img src="static/model-performance.png" width="2300" height="783" alt="Corrected results for nine model configurations. GPT-5.6 Sol Max leads with 10.6% overall, 70% on calibration, and five results on the unsolved tiers. The table below lists every score.">
       </a>
-      <figcaption>Figure 4. Model performance on HorizonMath: the full benchmark (left), ten calibration problems (center), and accepted solutions on the unsolved tiers (right). Select the figure to view it at full resolution.</figcaption>
+      <figcaption>The chart shows solve rates on all 113 problems (left) and on the ten calibration problems (center), then counts accepted answers on the unsolved tiers (right).</figcaption>
     </figure>
     <details class="performance-data">
       <summary>View results as a table</summary>
     <div class="table-wrapper" role="region" aria-label="Model results" tabindex="0">
       <table class="key-results-table">
-        <caption>August 2026 draft &middot; Figure 4 &middot; 113-problem evaluation snapshot</caption>
+        <caption>Corrected pass@1 results &middot; Original 113-problem benchmark</caption>
         <thead><tr><th scope="col">Model / configuration</th><th scope="col">Full dataset</th><th scope="col">Calibration</th><th scope="col">Unsolved-tier solutions</th></tr></thead>
         <tbody>
-          <tr class="highlight-row"><td>GPT-5.6 Sol Max</td><td>13/113 (11.5%)</td><td>7/10 (70%)</td><td>6</td></tr>
-          <tr><td>GPT-5.6 Sol xhigh (Codex)</td><td>10/113 (8.8%)</td><td>6/10 (60%)</td><td>4</td></tr>
-          <tr><td>GPT-5.4 Pro</td><td>8/113 (7.1%)</td><td>5/10 (50%)</td><td>3</td></tr>
+          <tr class="highlight-row"><td>GPT-5.6 Sol Max</td><td>12/113 (10.6%)</td><td>7/10 (70%)</td><td>5</td></tr>
+          <tr><td>GPT-5.6 Sol xhigh (Codex)</td><td>9/113 (8.0%)</td><td>6/10 (60%)</td><td>3</td></tr>
+          <tr><td>GPT-5.4 Pro</td><td>7/113 (6.2%)</td><td>5/10 (50%)</td><td>2</td></tr>
           <tr><td>Claude Opus 4.6</td><td>3/113 (2.7%)</td><td>3/10 (30%)</td><td>0</td></tr>
           <tr><td>Gemini 3.1 Pro</td><td>3/113 (2.7%)</td><td>3/10 (30%)</td><td>0</td></tr>
           <tr><td>DeepSeek V4 Pro</td><td>3/113 (2.7%)</td><td>3/10 (30%)</td><td>0</td></tr>
@@ -149,22 +154,17 @@
       </table>
     </div>
     </details>
-    <p class="results-note">Evaluations use pass@1. For GPT-5.4 Pro problems with a verified first-attempt solution, one additional query explored further improvements. Counts in the last column overlap across models; they represent six distinct problems, not thirteen separate discoveries.</p>
+    <p class="results-note">Scores use the first attempt on each problem (pass@1). Several models solved the same problems, so the last column covers five distinct problems. Follow-up attempts to improve GPT-5.4 Pro’s answers do not affect these scores.</p>
     <div class="discoveries">
       <div class="discovery">
         <div class="discovery-badge">Bound improvement</div>
-        <h3>Diagonal Ramsey Numbers</h3>
-        <p>Improves the exponential base in <span class="math">R(k,k) \le c^{k+o(k)}</span> from approximately <strong>3.7992 to 3.6961</strong>, a 2.71% reduction, using a quintic correction and a verified certificate in the Gupta&ndash;Ndiaye&ndash;Norin&ndash;Wei framework.</p>
-      </div>
-      <div class="discovery">
-        <div class="discovery-badge">Bound improvement</div>
         <h3>Thin-Triangle Kakeya (128 slopes)</h3>
-        <p>Reduces union area from approximately <strong>0.1148103 to 0.1091480</strong>, a 4.93% improvement over the AlphaEvolve baseline. A deterministic piecewise-linear area calculation validates the construction.</p>
+        <p>GPT-5.4 Pro and GPT-5.6 Sol Max both improved on the original AlphaEvolve baseline. The construction in the paper reduces union area from <strong>0.1148103 to 0.1091480</strong>, a 4.93% improvement.</p>
       </div>
       <div class="discovery">
         <div class="discovery-badge">Closed-form discovery</div>
         <h3>Spinor Norm Elliptic Integral</h3>
-        <p>Expresses the integral in terms of gamma values at one quarter and three quarters. The expression matches the numerical reference to <strong>140 digits</strong>. This is the third result found by GPT-5.4 Pro and reproduced by GPT-5.6 Sol Max.</p>
+        <p>GPT-5.4 Pro expressed the integral in terms of gamma values at one quarter and three quarters. GPT-5.6 Sol Max reproduced the result, which matches the reference to <strong>140 digits</strong>.</p>
       </div>
       <div class="discovery">
         <div class="discovery-badge">Closed-form candidate</div>
@@ -174,12 +174,12 @@
       <div class="discovery">
         <div class="discovery-badge">Closed-form candidate</div>
         <h3>Equal-Power TE+TM Spherical-Mode Quality Factor</h3>
-        <p>One of three additional Level 2 results from GPT-5.6 Sol Max: a symbolic expression that passes the compliance check and matches the high-precision reference.</p>
+        <p>GPT-5.6 Sol Max proposed an expression that passed the compliance check and matched the reference at all nine test points.</p>
       </div>
       <div class="discovery">
         <div class="discovery-badge">Closed-form candidate</div>
         <h3>Non-Resonant TM/TE Spherical-Mode Quality Factor</h3>
-        <p>GPT-5.6 Sol Max also produces an admissible symbolic expression for this Level 2 problem, matching the corresponding high-precision reference.</p>
+        <p>GPT-5.6 Sol Max proposed an expression that passed the compliance check and matched the reference at all five test points.</p>
       </div>
     </div>
   </div>

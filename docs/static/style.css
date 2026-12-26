@@ -450,7 +450,18 @@ footer a:hover { color: var(--fg); }
   .stat-number { font-size: 2rem; }
 }
 
-/* August 2026 results and evaluation modes */
+/* Results and evaluation modes */
+#ramsey-correction {
+  border-left: 3px solid var(--accent);
+  background: #fcf6f8;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+#ramsey-heading { color: var(--fg); }
+#ramsey-correction p { font-size: 0.9375rem; margin-bottom: 0.5rem; }
+#ramsey-correction p:last-child { margin-bottom: 0; }
+#ramsey-correction a { text-decoration-color: var(--accent); }
+.discoveries > .discovery:first-child { grid-column: 1 / -1; }
 .key-results-table { min-width: 660px; }
 caption { text-align: left; color: var(--fg-2); font-size: 0.875rem; padding: 0.75rem 0; }
 .results-note { font-size: 0.875rem; margin-top: 1.25rem; }
