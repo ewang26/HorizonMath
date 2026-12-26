@@ -66,6 +66,7 @@ def compute_summary(evaluations: list[dict]) -> dict:
         "matches_baseline": 0,
         "below_baseline": 0,
         "no_baseline": 0,
+        "invalid_metric": 0,
     }
     all_numeric_digits = []
     perfect_matches = 0
@@ -215,6 +216,8 @@ def print_report(evaluations: list[dict], summary: dict, source_dirs: list[Path]
         print(f"  Matches baseline: {bench['matches_baseline']}")
         print(f"  Below baseline:   {bench['below_baseline']}")
         print(f"  No baseline:      {bench['no_baseline']}")
+        if bench.get("invalid_metric"):
+            print(f"  Invalid metric:   {bench['invalid_metric']}")
 
     errors = summary["by_error_type"]
     if errors:

@@ -76,8 +76,12 @@ def validate(solution: Any) -> ValidationResult:
     beats_baseline_count = 0
 
     for tc in test_cases:
-        n = int(tc['n'])
-        basis = [int(b) for b in tc['basis']]
+        if not isinstance(tc, dict) or not isinstance(tc.get("basis"), list):
+            return failure("Each test case needs a basis list")
+        n = tc.get("n")
+        basis = tc["basis"]
+        if type(n) is not int or n < 1 or any(type(b) is not int for b in basis):
+            return failure("Expected a positive integer n and integer basis elements")
 
         valid, size = verify_difference_basis(n, basis)
         ratio = (size ** 2) / n

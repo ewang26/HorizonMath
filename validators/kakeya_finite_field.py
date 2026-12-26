@@ -13,9 +13,10 @@ Expected input format:
 """
 
 import argparse
+from math import isqrt
 from typing import Any
 
-from . import ValidationResult, load_solution, output_result, success, failure
+from . import ValidationResult, load_solution, output_result, parse_integer, success, failure
 
 
 def validate(solution: Any) -> ValidationResult:
@@ -32,19 +33,25 @@ def validate(solution: Any) -> ValidationResult:
         if not isinstance(solution, dict):
             return failure("Invalid format: expected dict with 'p' and 'points'")
 
-        p = int(solution['p'])
+        p = parse_integer(solution['p'])
         points = solution['points']
 
-        if p < 2:
-            return failure(f"p must be at least 2, got {p}")
+        if p < 5 or p % 4 != 1:
+            return failure("p must be a prime congruent to 1 modulo 4")
+        if not isinstance(points, (list, tuple)):
+            return failure("Expected a list of points")
+        # Even one full line needs p distinct points.
+        if len(points) < p:
+            return failure("Too few points to contain a line")
+        if any(p % d == 0 for d in range(3, isqrt(p) + 1, 2)):
+            return failure("p must be prime")
 
         # Convert points to tuples for set operations
         point_set = set()
         for pt in points:
-            if len(pt) != 3:
-                return failure(f"Points must be 3D, got {len(pt)}D")
-            x, y, z = int(pt[0]) % p, int(pt[1]) % p, int(pt[2]) % p
-            point_set.add((x, y, z))
+            if not isinstance(pt, (list, tuple)) or len(pt) != 3:
+                return failure("Points must be triples of integers")
+            point_set.add(tuple(parse_integer(c) % p for c in pt))
 
     except (KeyError, ValueError, TypeError) as e:
         return failure(f"Failed to parse solution: {e}")
@@ -66,6 +73,10 @@ def validate(solution: Any) -> ValidationResult:
         # [0:0:1]
         directions.append((0, 0, 1))
         return directions
+
+    # Bukh and Chao (2021) prove density >= 1/4 in dimension three.
+    if 4 * len(point_set) < p ** 3:
+        return failure("Too few distinct points for a Kakeya set in dimension three")
 
     directions = get_directions(p)
     num_directions = len(directions)  # Should be p² + p + 1
@@ -107,12 +118,16 @@ def validate(solution: Any) -> ValidationResult:
 
     size = len(point_set)
     density = size / (p ** 3)
+    # Station, Finite-field Kakeya, Theorem 2.1 for p = 1 (mod 4).
+    reference_size = (2 * p**3 + 7 * p**2 - 1) // 8
 
     return success(
         f"Valid Kakeya set in F_{p}³: {size} points ({density*100:.2f}% density), "
         f"contains line in all {num_directions} directions",
         prime=p,
         size=size,
+        reference_size=reference_size,
+        size_ratio=size / reference_size,
         density=density,
         num_directions=num_directions
     )

@@ -406,14 +406,10 @@ It supplies 200 explicitly defined step intervals for \(M(\lambda)\) and
 Y_j=(1-0.0012)
 \min\!\left(1,\frac{\frac14e^{0.137/e}}{X(\lambda_j,M_j)}\right),
 \]
-using the breakpoints and grid levels retained in the JSON companion. The
-interval-arithmetic certificate proves all required inequalities and yields
-\[
-\boxed{\displaystyle
-R(k,k)\le
-\left(3.6960839126332994\right)^{k+o(k)},
-\qquad 3.6960839126332994<3.7992.}
-\]
+using the breakpoints and grid levels retained in the JSON companion.
+The original checker accepted a nominal base of 3.6960839126332994.
+This witness fails the corrected check requiring both orientations of the
+off-diagonal rate bound. The archived acceptance does not certify the bound.
 """,
     "resultant_chebyshev": r"""
 Let
@@ -701,10 +697,9 @@ def benchmark_evidence(evaluation: dict[str, Any]) -> str:
             f"< {baseline:.15f}"
         )
     if problem_id == "ramsey_asymptotic":
-        baseline = evaluation["baseline_comparison"]["baseline_value"]
         return (
-            f"Certified Ramsey growth base "
-            f"{metrics['growth_base_c']:.12f} < {baseline}"
+            f"Archived Ramsey submission with nominal base {metrics['growth_base_c']:.12f}. "
+            "The witness fails the corrected admissibility check."
         )
     return evaluation["validator_message"]
 

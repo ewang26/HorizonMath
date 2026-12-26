@@ -11,7 +11,7 @@ The current benchmark upper bound is C' ≤ 1.4545548626983325.
 
 The model provides a step function as a list of real values on N equal-width
 subintervals of [-1/4, 1/4]. The validator computes the autoconvolution ratio
-and checks if it improves the best known upper bound.
+and checks if it improves the fixed benchmark upper bound.
 
 Expected input format:
     {"values": [v_0, v_1, ..., v_{N-1}]}
@@ -27,6 +27,7 @@ from scipy.signal import fftconvolve
 from . import ValidationResult, load_solution, output_result, success, failure
 
 
+# Historical benchmark. Keep the best_known_upper output key for archived reports.
 BEST_KNOWN_UPPER = 1.4545548626983325
 MIN_INTERVALS = 10
 MAX_INTERVALS = 1_000_000
@@ -119,11 +120,11 @@ def validate(solution: Any) -> ValidationResult:
 
     return success(
         f"Step function with {n} intervals achieves autoconvolution ratio {ratio:.6f} "
-        f"(best known: {BEST_KNOWN_UPPER})",
+        f"(benchmark: {BEST_KNOWN_UPPER})",
         num_intervals=n,
         autoconvolution_ratio=ratio,
         best_known_upper=BEST_KNOWN_UPPER,
-        improves_bound=bool(ratio < BEST_KNOWN_UPPER)
+        improves_bound=bool(ratio < BEST_KNOWN_UPPER * (1 - 1e-12))
     )
 
 

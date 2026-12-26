@@ -181,11 +181,13 @@ def format_summary_line(index: int, total: int, problem: dict, eval_result: dict
             bc = eval_result.get("baseline_comparison")
             bc_result = bc.get("result", "no_baseline") if bc else "no_baseline"
             if bc_result in ("beats_baseline", "no_baseline"):
-                return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result})"
+                later = (bc or {}).get("later_reference")
+                detail = f", later reference {later['result']}" if later else ""
+                return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result}{detail})"
             elif bc_result == "matches_baseline":
                 return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result}) — not counted as passed"
             else:
-                return f"[{index + 1}/{total}] {problem_id} — VALID (below_baseline)"
+                return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result})"
         else:
             error_type = eval_result.get("error_type") or "validation"
             return f"[{index + 1}/{total}] {problem_id} — INVALID ({error_type})"
@@ -247,6 +249,8 @@ def print_progress(
         if eval_result.get("valid"):
             bc = eval_result.get("baseline_comparison")
             bc_result = bc.get("result", "no_baseline") if bc else "no_baseline"
+            if later := (bc or {}).get("later_reference"):
+                print(f"        Later reference ({later['as_of']}): {later['result']} against {later['value']}")
             improvement = bc.get("improvement_percent") if bc else None
             if bc_result in ("beats_baseline", "no_baseline"):
                 if improvement is not None:
@@ -286,6 +290,7 @@ def compute_summary(
         "matches_baseline": 0,
         "below_baseline": 0,
         "no_baseline": 0,
+        "invalid_metric": 0,
     }
     all_numeric_digits = []  # matching digits for all numeric problems
     perfect_matches = 0
@@ -338,9 +343,7 @@ def compute_summary(
                     by_mode["benchmark_best_known"]["passed"] += 1
                     if solv is not None:
                         by_solvability[solv]["passed"] += 1
-                elif bc_result == "matches_baseline":
-                    pass  # valid but not counted as passed
-                else:
+                elif bc_result == "below_baseline":
                     benchmark_results["valid_below_baseline"] = benchmark_results.get("valid_below_baseline", 0) + 1
                 if bc_result in benchmark_results:
                     benchmark_results[bc_result] += 1
@@ -444,6 +447,8 @@ def print_summary(summary: dict, output_dir: Path) -> None:
         print(f"  Beats baseline:       {bench['beats_baseline']}")
         print(f"  Matches baseline:     {bench['matches_baseline']}")
         print(f"  Below baseline:       {bench['below_baseline']}")
+        if bench.get("invalid_metric"):
+            print(f"  Invalid metric:       {bench['invalid_metric']}")
         if bench.get("valid_below_baseline"):
             print(f"  Valid but suboptimal: {bench['valid_below_baseline']} (not counted as passed)")
 

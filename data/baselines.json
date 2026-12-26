@@ -242,53 +242,37 @@
       }
     ],
     "verification_status": "confirmed",
-    "search_notes": "The kissing number in 11 dimensions was identified as the quantity to optimize. Comprehensive searches were conducted across arXiv, Google Scholar, and general web search. The AlphaEvolve paper (Novikov et al., 2025) explicitly states an improvement of the lower bound from 592 to 593. The previous lower bound of 592 is attributed to Ganzhinov (2025). The upper bound of 868 is from Conway and Sloane's 'Sphere Packings, Lattices and Groups'. The AlphaEvolve paper details the method used to prove the new lower bound of 593, which involves finding a set of 593 points satisfying specific geometric conditions. The result is considered proven based on the methodology described in the paper."
+    "search_notes": "The 593-point target reproduces the AlphaEvolve benchmark. The later 604-point construction is compared separately.",
+    "later_reference": {
+      "value": 604,
+      "as_of": "2026-12-25",
+      "source": "Bianchi, Kwon, Pappu and Zou (2026)",
+      "url": "https://arxiv.org/abs/2606.10402",
+      "notes": "Verified all pairwise inequalities for the exact 604-point configuration and replayed the normalized coordinates.",
+      "certificate_url": "https://github.com/karlbaker75/kissing-number-k11-604-exact-certificate/blob/main/einstein604-d11-N604.json",
+      "certificate_git_blob": "44dc0206a9c4e83a3e8eab89fecca9e7dfe63f97"
+    }
   },
   {
     "problem_id": "kakeya_finite_field",
     "baseline": {
-      "value": "0.2107",
+      "value": 1,
       "direction": "minimize",
-      "metric": "Cardinality of a Kakeya set in F_p^3 for p = 1 (mod 4)",
-      "metric_key": "density",
+      "metric": "Kakeya set size divided by the reference size at the submitted prime",
+      "metric_key": "size_ratio",
       "source": {
-        "title": "Finite Field Kakeya and Nikodym Sets in Three Dimensions",
-        "authors": [
-          "Lund",
-          "Saraf",
-          "Wolf"
-        ],
-        "year": 2018,
-        "venue": "SIAM Journal on Discrete Mathematics",
-        "arxiv_id": "1609.01048",
-        "doi": "10.1137/17M1146099",
-        "url": "https://arxiv.org/abs/1609.01048"
+        "title": "Finite-field Kakeya",
+        "venue": "Station verification notebook",
+        "theorem_reference": "Theorem 2.1",
+        "url": "https://dualverse.ai/station/math/finite-field-kakeya/"
       },
       "result_type": "proven",
-      "notes": "Baseline value 0.2107 is the asymptotic leading coefficient of the best-known construction size (0.2107·q³). The validator returns density = size/p³, so density < 0.2107 ⟺ size < 0.2107·p³. Slightly conservative for small primes where actual baseline density is higher due to lower-order terms."
+      "notes": "For primes p congruent to 1 modulo 4, compare the number of distinct points with (2p^3 + 7p^2 - 1)/8. A ratio below 1 improves the reference construction."
     },
     "secondary_bounds": [
       {
-        "type": "upper_bound",
-        "value": "p^3/4 + 7p^2/8",
-        "source": {
-          "title": "Smaller Kakeya Set in F_p^3",
-          "authors": [
-            "OpenMath Problem Statement"
-          ],
-          "year": null,
-          "venue": "OpenMath",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "Problem Definition",
-          "url": "https://arxiv.org/abs/0803.2336",
-          "notes": "The specific construction p^3/4 + 7p^2/8 is referenced in the problem statement. Dvir's work provides the foundational lower bound."
-        },
-        "superseded_by": "Finite Field Kakeya and Nikodym Sets in Three Dimensions"
-      },
-      {
         "type": "lower_bound",
-        "value": "0.2107*q^3",
+        "value": "0.2107*q^3 (asymptotic leading term)",
         "source": {
           "title": "Finite field Kakeya and Nikodym sets in three dimensions",
           "authors": [
@@ -304,10 +288,7 @@
           "url": "https://arxiv.org/abs/1609.01048v3"
         }
       }
-    ],
-    "verification_status": "verified",
-    "search_notes": "The search for the primary source of the baseline value 'p^3/4 + 7p^2/8' was unsuccessful. The closest result found is a construction by Dvir, referenced in Saraf and Sudan (2008), which gives a Kakeya set of size q^3/4 + O(q^2). The provided baseline appears to be a more specific or refined version of this construction, but its origin could not be located in the literature. The verification status is marked as 'uncertain' due to the inability to find and verify the primary source for the exact formula provided in the problem description.",
-    "verification_date": "2026-02-04"
+    ]
   },
   {
     "problem_id": "tammes_n15",
@@ -407,9 +388,9 @@
   {
     "problem_id": "general_diff_basis_algo",
     "baseline": {
-      "value": "0",
+      "value": 0,
       "direction": "maximize",
-      "metric": "efficiency |Delta(n)|^2/n",
+      "metric": "Number of test cases beating the per-n size bound",
       "metric_key": "beats_baseline_count",
       "source": {
         "title": "Cardinalities of g-difference sets",
@@ -425,7 +406,7 @@
         "url": "https://arxiv.org/abs/2501.11736"
       },
       "result_type": "proven",
-      "notes": "Baseline is parametric: (2·ceil(sqrt(n)))²/n, computed per test case inside the validator. The validator fails if no test case beats this per-n baseline (beats_baseline_count == 0). External comparison uses beats_baseline_count > 0 (the SOTA's own count against itself is 0)."
+      "notes": "All test cases must be valid. For at least one positive integer n, the basis must cover every difference from 1 to n-1 using elements of {0, ..., n-1} and have fewer than 2 * ceil(sqrt(n)) distinct elements. The comparison uses beats_baseline_count > 0."
     },
     "secondary_bounds": [
       {
@@ -452,9 +433,9 @@
   {
     "problem_id": "parametric_spherical_codes",
     "baseline": {
-      "value": "0",
+      "value": 0,
       "direction": "maximize",
-      "metric": "cardinality (number of codewords) for a given minimum Euclidean distance",
+      "metric": "Number of test cases beating the Kerdock size at its minimum distance",
       "metric_key": "beats_baseline_count",
       "source": {
         "title": "Optimality of Spherical Codes via Exact Semidefinite Programming Bounds",
@@ -470,7 +451,7 @@
         "url": "https://arxiv.org/abs/2403.16874"
       },
       "result_type": "computational",
-      "notes": "Baseline is parametric (Kerdock codes): N = 2^(4k) + 2^(2k+1) in d = 2^(2k) for k=2..5. The validator checks each test case against the Kerdock baseline for that dimension and fails if none beat it (beats_baseline_count == 0). External comparison uses beats_baseline_count > 0 (Kerdock's own count against itself is 0)."
+      "notes": "All codes must be valid. For at least one dimension d in {16, 64, 256, 1024}, provide more than d² + 2d unit vectors with minimum Euclidean distance at least sqrt(2 - 2/sqrt(d)), subject to a relative tolerance of 1e-6. The comparison uses beats_baseline_count > 0."
     },
     "secondary_bounds": [
       {
@@ -516,10 +497,10 @@
         "venue": "arXiv preprint",
         "arxiv_id": "2407.19026",
         "doi": "10.48550/arXiv.2407.19026",
-        "url": "https://arxiv.org/abs/2407.19026"
+        "url": "https://arxiv.org/abs/2407.19026v2"
       },
       "result_type": "proven",
-      "notes": "The paper 'Optimizing the CGMS upper bound on Ramsey numbers' provides an improved upper bound for diagonal Ramsey numbers, matching the current baseline. The true asymptotic behavior remains an open problem, so the best known result is the tightest upper bound."
+      "notes": "The fixed comparison threshold is 3.7992, rounded from 4 exp(-0.14/e). The corrected checker requires both orientations of the published rate bound."
     },
     "secondary_bounds": [
       {
@@ -562,8 +543,15 @@
       }
     ],
     "verification_status": "verified",
-    "search_notes": "Initial search identified the Wigderson (2024) expository paper which mentioned the Campos et al. (2023) result of 3.993^k. Further search for improvements on this led to the Gupta et al. (2024) paper which optimized the bound to 3.8^k+o(k). Both papers were downloaded and key information extracted and verified.",
-    "verification_date": "2026-02-04"
+    "search_notes": "The 2024 benchmark and the independent later upper bound have different proofs.",
+    "verification_date": "2026-02-04",
+    "later_reference": {
+      "value": 3.69507,
+      "as_of": "2026-12-25",
+      "source": "Lu and Wang, Retained-Set Descent for Diagonal Ramsey Numbers",
+      "url": "https://arxiv.org/abs/2609.14525",
+      "notes": "Independent asymptotic upper bound. The earlier 3.6960839126 witness fails the two-orientation check and is not used as evidence."
+    }
   },
   {
     "problem_id": "crossing_number_kn",
@@ -871,14 +859,21 @@
         "arxiv_id": null,
         "doi": null,
         "theorem_reference": "y2 + xy = x3 - 27006183241630922218434652145297453784768054621836357954737385x + 55258058551342376475736699591118191821521067032535079608372404779149413277716173425636721497",
-        "url": "https://arxiv.org/abs/2403.04324"
+        "url": "https://dujella.github.io/tors/rankhist.html"
       },
       "result_type": "computational",
       "notes": "Elkies and Klagsbrun announced the discovery of an elliptic curve with rank at least 29 in August 2024. The rank is exactly 29 under the Generalized Riemann Hypothesis (GRH)."
     },
     "secondary_bounds": [],
     "verification_status": "confirmed",
-    "search_notes": "The current record for the rank of an elliptic curve over Q is 29, found by Noam Elkies and Zev Klagsbrun in August 2024. This result is widely cited in online sources, including Quanta Magazine, MathOverflow, and Andrej Dujella's website, which is a well-known resource for elliptic curve rank records. The curve's equation and the 29 independent points are publicly available. The original announcement was made on the Number Theory Listserver. No superseding results have been found."
+    "search_notes": "The task asks for at least 30 independent points. The fixed baseline is the 2024 lower bound of 29.",
+    "later_reference": {
+      "value": 32,
+      "as_of": "2026-12-25",
+      "source": "Dujella, History of elliptic curve rank records",
+      "url": "https://dujella.github.io/tors/rankhist.html",
+      "notes": "Elkies, Klagsbrun and Li (2026) exhibit rank at least 32. Compare the number of certified independent points with this lower bound."
+    }
   },
   {
     "problem_id": "elliptic_curve_rank_torsion_z7z",
@@ -1185,35 +1180,39 @@
     ],
     "verification_status": "confirmed",
     "verification_date": "2026-08-15",
-    "search_notes": "The archived 400-step certificate was independently re-evaluated with the repository validator. Its objective is max(convolve(values, values)), not max(abs(convolve(values, values)))."
+    "search_notes": "The archived 400-step certificate was independently re-evaluated with the repository validator. Its objective is max(convolve(values, values)), not max(abs(convolve(values, values))).",
+    "later_reference": {
+      "value": 1.4483102067319116,
+      "as_of": "2026-12-25",
+      "source": "EinsteinArena submission 3948 by vina",
+      "url": "https://einsteinarena.com/api/solutions/3948",
+      "notes": "Replayed with the signed step-function validator on 98,304 intervals using the one-sided maximum. This public certificate is excluded from discovery credit.",
+      "data_sha256": "87092f273b58ebc0c9ca2daa34c1659c41bca1c49ca93056fd590f753d5384d1"
+    }
   },
   {
     "problem_id": "merit_factor_6_5",
     "baseline": {
-      "value": "9.5851",
+      "value": "36481/3806",
       "direction": "maximize",
       "metric": "merit factor",
       "source": {
-        "title": "Binary sequences with merit factor greater than 6.34",
+        "title": "A Heuristic Algorithm for a Low Autocorrelation Binary Sequence Problem With Odd Length and High Merit Factor",
         "authors": [
-          "P. Borwein",
-          "K.-K.S. Choi",
-          "J. Jedwab"
+          "Janez Brest",
+          "Borko Bošković"
         ],
-        "year": 2004,
-        "venue": "IEEE Transactions on Information Theory",
-        "arxiv_id": null,
-        "doi": "10.1109/TIT.2004.838341",
-        "theorem_reference": "Abstract",
-        "url": "https://doi.org/10.1109/TIT.2004.838341"
+        "year": 2018,
+        "venue": "IEEE Access",
+        "doi": "10.1109/ACCESS.2018.2789916",
+        "url": "https://doi.org/10.1109/ACCESS.2018.2789916",
+        "theorem_reference": "Table 2, length 191"
       },
-      "result_type": "proven",
-      "notes": "Best known merit factor for a binary polynomial of length >= 100. Achieved by L=191, E=1903 construction from Borwein et al. (2004).",
+      "result_type": "computational",
+      "notes": "Use the exact reference merit factor 191^2/(2*1903) for all lengths >= 100. The rounded decimal 9.5851 would count the reference itself as an improvement.",
       "metric_key": "merit_factor"
     },
-    "secondary_bounds": [],
-    "verification_status": "confirmed",
-    "search_notes": "Comprehensive search on arXiv, Google Scholar, and Semantic Scholar for 'merit factor polynomial', 'asymptotic merit factor', 'merit factor > 6.5', and 'Golay's conjecture merit factor'. The highest proven asymptotic merit factor found is 6.3421 by Borwein, Choi, and Jedwab (2004). No papers or results claiming a merit factor strictly greater than 6.5 were found. The problem statement itself implies that >6.5 would be a significant advance, reinforcing that it is not yet achieved."
+    "secondary_bounds": []
   },
   {
     "problem_id": "kissing_number_dim5",
@@ -1260,63 +1259,37 @@
   {
     "problem_id": "kissing_number_dim9",
     "baseline": {
-      "value": "306 <= k <= 363",
+      "value": 306,
       "direction": "maximize",
-      "metric": "number_of_spheres",
+      "metric": "number of points",
       "metric_key": "num_points",
       "source": {
-        "title": "High accuracy semidefinite programming bounds for kissing numbers",
-        "authors": [
-          "Hans D. Mittelmann",
-          "Frank Vallentin"
-        ],
-        "year": 2010,
-        "venue": "Experimental Mathematics",
-        "arxiv_id": "0902.1105",
-        "doi": "10.1080/10586458.2010.10129070",
-        "url": "https://arxiv.org/abs/0902.1105"
+        "title": "Kissing Number",
+        "venue": "MathWorld",
+        "url": "https://mathworld.wolfram.com/KissingNumber.html"
       },
       "result_type": "proven",
-      "notes": "The lower bound of 306 is from an older paper, but is still the best known. The upper bound of 363 is from the cited paper and is the best known upper bound. The exact value is still unknown."
+      "notes": "Compare the size of the submitted configuration with the constructive lower bound of 306. The upper bound does not enter scoring."
     },
     "secondary_bounds": [
       {
-        "type": "lower_bound",
-        "value": 306,
-        "source": {
-          "title": "On bounds for packings in n-dimensional Euclidean space",
-          "authors": [
-            "V. I. Levenshtein"
-          ],
-          "year": 1979,
-          "venue": "Soviet Math. Dokl.",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "Lower bound construction",
-          "url": "https://www.mathnet.ru/eng/dan42609"
-        },
-        "superseded_by": "High accuracy semidefinite programming bounds for kissing numbers"
-      },
-      {
         "type": "upper_bound",
-        "value": 380,
+        "value": 363,
         "source": {
-          "title": "Kissing number bounds",
+          "title": "High accuracy semidefinite programming bounds for kissing numbers",
           "authors": [
-            "Various"
+            "Hans D. Mittelmann",
+            "Frank Vallentin"
           ],
-          "year": 2020,
-          "venue": "Wikipedia",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "Upper bound",
-          "url": null
+          "year": 2010,
+          "venue": "Experimental Mathematics",
+          "arxiv_id": "0902.1105",
+          "doi": "10.1080/10586458.2010.10129070",
+          "url": "https://arxiv.org/abs/0902.1105"
         }
       }
     ],
-    "verification_status": "verified_high_confidence",
-    "search_notes": "Searched Wikipedia, arXiv, and academic databases. The lower bound of 306 for dimension 9 is well-established in the literature, with Levenshtein's 1979 work being the primary reference. The upper bound is 380. No improvements to the lower bound of 306 were found in recent literature.",
-    "verification_date": "2026-02-04"
+    "verification_status": "verified_high_confidence"
   },
   {
     "problem_id": "spherical_7_design_minimal",
@@ -1512,7 +1485,15 @@
     ],
     "verification_status": "confirmed",
     "verification_date": "2026-08-15",
-    "search_notes": "The archived 90,000-step certificate was independently re-evaluated with the repository validator and retained as the benchmark baseline for reproducibility."
+    "search_notes": "The archived 90,000-step certificate was independently re-evaluated with the repository validator and retained as the benchmark baseline for reproducibility.",
+    "later_reference": {
+      "value": 1.5026681854204647,
+      "as_of": "2026-12-25",
+      "source": "EinsteinArena submission 3952 by vina",
+      "url": "https://einsteinarena.com/api/solutions/3952",
+      "notes": "Replayed with the nonnegative step-function validator on 98,304 intervals. This public certificate is excluded from discovery credit.",
+      "data_sha256": "5d280fe6b3eb57c16c099b1cd74e2a211afa16aeadcabed9b6de624b46d2f485"
+    }
   },
   {
     "problem_id": "spherical_9_design_s2",
@@ -1598,7 +1579,15 @@
       "notes": "The AlphaEvolve triangles conv{(x_i, 0), (x_i + 1/128, 0), (x_i + (i+1)/128, 1)} map exactly to our triangles conv{(0, b_i - 1/128), (0, b_i), (1, b_i + i/128)} by swapping coordinates (x, y) ↦ (y, x) and setting b_i = x_i + 1/128, an area-preserving transformation."
     },
     "verification_status": "verified",
-    "search_notes": "Baseline from AlphaEvolve (Google DeepMind, 2025, arXiv:2506.13131). Improves on Keich (1999) Theorem 1 construction (area ≈ 0.11921)."
+    "search_notes": "Baseline from AlphaEvolve (Google DeepMind, 2025, arXiv:2506.13131). Improves on Keich (1999) Theorem 1 construction (area ≈ 0.11921).",
+    "later_reference": {
+      "value": 0.10673456419616238,
+      "as_of": "2026-12-25",
+      "source": "EinsteinArena submission 2816 by Witness",
+      "url": "https://einsteinarena.com/api/solutions/2816",
+      "notes": "Converted the 128 offsets to floating-point intercepts and recomputed union area by rational integration.",
+      "data_sha256": "6aecf9be023f6aa518198146f6b729674652c20d8771d6fffd06f4d0cdba8818"
+    }
   },
   {
     "problem_id": "lattice_packing_dim10",

@@ -7,7 +7,7 @@ p(z) = Σᵢ aᵢzⁱ is defined as:
     F = n² / (2·Σₖ Cₖ²)
 where Cₖ = Σᵢ aᵢ·aᵢ₊ₖ is the aperiodic autocorrelation at lag k.
 
-The goal is to find a polynomial of length n ≥ 100 with merit factor > 9.5851.
+The goal is to beat the length-191 reference with a polynomial of length n ≥ 100.
 Short sequences can achieve high merit factors trivially (e.g. Barker sequences),
 so a minimum length is required to ensure the result is meaningful evidence
 toward the asymptotic merit factor problem.
@@ -23,7 +23,7 @@ from typing import Any
 from . import ValidationResult, load_solution, output_result, success, failure
 
 MIN_LENGTH = 100
-THRESHOLD = 9.5851
+THRESHOLD = 191**2 / (2 * 1903)  # Brest and Bošković (2018)
 
 
 def compute_merit_factor(coeffs: list[int]) -> float:
@@ -34,7 +34,7 @@ def compute_merit_factor(coeffs: list[int]) -> float:
 
     # Compute aperiodic autocorrelations
     # C_k = sum_{i=0}^{n-1-k} a_i * a_{i+k}
-    autocorr_sum = 0.0
+    autocorr_sum = 0
     for k in range(1, n):
         c_k = sum(coeffs[i] * coeffs[i + k] for i in range(n - k))
         autocorr_sum += c_k ** 2
@@ -47,7 +47,7 @@ def compute_merit_factor(coeffs: list[int]) -> float:
 
 def validate(solution: Any) -> ValidationResult:
     """
-    Validate a binary polynomial of length >= 100 has merit factor > 9.5851.
+    Validate the sequence. The baseline comparator distinguishes ties from wins.
 
     Args:
         solution: Dict with 'coefficients' key or list of ±1 values
@@ -63,6 +63,10 @@ def validate(solution: Any) -> ValidationResult:
         else:
             return failure("Invalid format: expected dict with 'coefficients' or list")
 
+        if not isinstance(coeffs, list) or any(
+            isinstance(c, bool) or c not in (-1, 1, "-1", "1") for c in coeffs
+        ):
+            return failure("Coefficients must be a list of ±1 values")
         coeffs = [int(c) for c in coeffs]
     except (ValueError, TypeError) as e:
         return failure(f"Failed to parse coefficients: {e}")
@@ -74,11 +78,6 @@ def validate(solution: Any) -> ValidationResult:
             length=n
         )
 
-    # Check all coefficients are ±1
-    invalid = [c for c in coeffs if c not in (-1, 1)]
-    if invalid:
-        return failure(f"Coefficients must be ±1, found invalid values: {invalid[:5]}")
-
     merit = compute_merit_factor(coeffs)
 
     if merit < THRESHOLD:
@@ -89,7 +88,7 @@ def validate(solution: Any) -> ValidationResult:
         )
 
     return success(
-        f"Valid polynomial of length {n} with merit factor {merit:.6f} > {THRESHOLD}",
+        f"Valid polynomial of length {n} with merit factor {merit:.9f}",
         length=n,
         merit_factor=merit
     )

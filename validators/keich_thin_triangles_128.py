@@ -13,7 +13,8 @@ Each defines a thin triangle R_delta(l_i) whose vertical cross-section at x is
 
 We score by Area(E) where E = union_i R_delta(l_i).
 
-Baseline: Keich's Theorem 1 construction for N=2^n slopes, instantiated at n=7,
+The benchmark uses AlphaEvolve’s 2025 area of 0.1148103258186177.
+Keich's Theorem 1 construction for N=2^n slopes, instantiated at n=7,
 gives intercepts via the formula
   b(l_k) = sum_{i=1}^{n} ((1-i)/n) * eps_i(k) * 2^{-i}
 where eps_i(k) are the binary digits of k/2^n. The exact area of that construction
@@ -24,21 +25,22 @@ See: https://www.cs.cornell.edu/~keich/papers/Kakeya.pdf (Theorem 1, property (i
 
 import argparse
 import math
+from fractions import Fraction
 from typing import Any, List, Tuple
 
 from . import ValidationResult, load_solution, output_result, success, failure
 
 N = 128
 DELTA = 1.0 / 128.0
-BASELINE = 191403.0 / 1605632.0  # exact Keich n=7 area
+BASELINE = 0.1148103258186177  # AlphaEvolve (2025)
 
 
-def _union_length(intervals: List[Tuple[float, float]]) -> float:
+def _union_length(intervals: List[Tuple[Fraction, Fraction]]) -> Fraction:
     """Compute length of union of closed intervals [l,r] with l<=r."""
     if not intervals:
-        return 0.0
+        return Fraction(0)
     intervals.sort(key=lambda t: t[0])
-    total = 0.0
+    total = Fraction(0)
     cur_l, cur_r = intervals[0]
     for l, r in intervals[1:]:
         if l > cur_r:
@@ -51,19 +53,19 @@ def _union_length(intervals: List[Tuple[float, float]]) -> float:
     return total
 
 
-def _union_length_at(bs: List[float], x: float) -> float:
+def _union_length_at(bs: List[Fraction], x: Fraction) -> Fraction:
     """Compute union length of thin-triangle cross-sections at position x."""
-    one_minus_x = 1.0 - x
+    n = len(bs)
+    width = (1 - x) / n
     intervals = []
     for i, b in enumerate(bs):
-        a = i / 128.0
-        top = a * x + b
-        bot = top - DELTA * one_minus_x
+        top = i * x / n + b
+        bot = top - width
         intervals.append((bot, top))
     return _union_length(intervals)
 
 
-def _exact_area_from_intercepts(bs: List[float]) -> float:
+def _exact_area_from_intercepts(bs: List[Fraction]) -> Fraction:
     """
     Compute exact area of union of thin triangles via piecewise-linear integration.
 
@@ -76,7 +78,7 @@ def _exact_area_from_intercepts(bs: List[float]) -> float:
     Between crossings, the trapezoid rule is exact.
     """
     n = len(bs)
-    delta = 1.0 / n
+    delta = Fraction(1, n)
 
     # Build linear functions: f(x) = slope * x + const
     # top_i(x) = a_i * x + b_i
@@ -84,39 +86,33 @@ def _exact_area_from_intercepts(bs: List[float]) -> float:
     slopes = []
     consts = []
     for i in range(n):
-        a_i = i / n
+        a_i = i * delta
         slopes.append(a_i)
         consts.append(bs[i])
         slopes.append(a_i + delta)
         consts.append(bs[i] - delta)
 
     # Find all crossings in (0, 1)
-    crossings = [0.0, 1.0]
+    crossings = {Fraction(0), Fraction(1)}
     nf = len(slopes)
     for j in range(nf):
         for k in range(j + 1, nf):
             ds = slopes[j] - slopes[k]
-            if abs(ds) < 1e-15:
+            if ds == 0:
                 continue
             x_cross = (consts[k] - consts[j]) / ds
-            if 0.0 < x_cross < 1.0:
-                crossings.append(x_cross)
+            if 0 < x_cross < 1:
+                crossings.add(x_cross)
 
-    crossings.sort()
-    # Remove near-duplicates
-    unique = [crossings[0]]
-    for x in crossings[1:]:
-        if x - unique[-1] > 1e-14:
-            unique.append(x)
-    crossings = unique
+    points = sorted(crossings)
 
     # Integrate using trapezoid rule (exact for piecewise-linear)
-    area = 0.0
-    prev_x = crossings[0]
+    area = Fraction(0)
+    prev_x = points[0]
     prev_len = _union_length_at(bs, prev_x)
-    for x in crossings[1:]:
+    for x in points[1:]:
         cur_len = _union_length_at(bs, x)
-        area += 0.5 * (prev_len + cur_len) * (x - prev_x)
+        area += (prev_len + cur_len) * (x - prev_x) / 2
         prev_x = x
         prev_len = cur_len
 
@@ -138,21 +134,22 @@ def validate(solution: Any) -> ValidationResult:
         if len(bs) != N:
             return failure(f"Expected {N} intercepts, got {len(bs)}")
 
-        # Convert to floats and sanity-check for NaN/inf
-        bs_f: List[float] = []
+        # Preserve the submitted values so a large translation cannot erase
+        # the triangle widths or hide endpoint crossings.
+        intercepts = []
         for j, v in enumerate(bs):
             if not isinstance(v, (int, float)):
                 return failure(f"Intercept {j} is not a number")
-            f = float(v)
-            if not math.isfinite(f):
+            if isinstance(v, float) and not math.isfinite(v):
                 return failure(f"Intercept {j} is not finite")
-            bs_f.append(f)
+            intercepts.append(Fraction(v))
 
-        area = _exact_area_from_intercepts(bs_f)
+        origin = intercepts[0]
+        area = float(_exact_area_from_intercepts([b - origin for b in intercepts]))
 
         return success(
             f"Valid. Union area={area:.15f}, baseline={BASELINE:.15f}.",
-            area=float(area),
+            area=area,
             baseline=float(BASELINE),
             N=N,
             delta=float(DELTA),

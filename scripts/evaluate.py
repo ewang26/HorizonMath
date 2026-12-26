@@ -296,7 +296,7 @@ def evaluate_benchmark_problem(
 
     # Compare against baseline if validation passed
     baseline_comparison = None
-    if validation_result.valid and validation_result.metrics:
+    if validation_result.valid:
         comparison = compare_against_baseline(
             problem_id,
             validation_result.metrics,
@@ -478,6 +478,8 @@ def print_benchmark_result(result: BenchmarkEvaluationResult, verbose: bool = Fa
         if result.baseline_comparison:
             bc = result.baseline_comparison
             print(f"      Baseline: {bc['result']}")
+            if later := bc.get('later_reference'):
+                print(f"      Later reference ({later['as_of']}): {later['result']} against {later['value']}")
             if bc['achieved_value'] is not None:
                 print(f"        Achieved: {bc['achieved_value']}")
             if bc['baseline_value'] is not None:

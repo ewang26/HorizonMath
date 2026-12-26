@@ -5,7 +5,7 @@ Validator for problem 051: Kissing Number in Dimension 11
 The kissing number τ₁₁ is the maximum number of non-overlapping unit spheres
 that can touch a central unit sphere in 11 dimensions.
 
-Known bounds: 593 ≤ τ₁₁ ≤ 868
+Fixed benchmark target: more than 593 points. A later construction has 604.
 
 This validator checks that:
 1. All points are on the unit sphere S¹⁰ (|x| = 1)

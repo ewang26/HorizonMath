@@ -5,7 +5,7 @@ Validator for problem 050: Kissing Number in Dimension 9
 The kissing number τ₉ is the maximum number of non-overlapping unit spheres
 that can touch a central unit sphere in 9 dimensions.
 
-Known bounds: 306 ≤ τ₉ ≤ 380
+Benchmark bounds: 306 ≤ τ₉ ≤ 363
 
 This validator checks that:
 1. All points are on the unit sphere S⁸ (|x| = 1)

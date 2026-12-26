@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """
-Validator: Ramsey upper-bound certificate (split Theorem 13 validator),
+Validator: Ramsey upper-bound certificate (split Theorem 14 validator),
 with arbitrary-degree polynomial corrections.
 
 Design:
 - For 0 < lambda <= LAMBDA_SPLIT, use the fixed analytic choices
       M(lambda) = lambda * exp(-lambda)
-      Y(lambda) = exp(alpha_small) * (1 - X(lambda))   if X(lambda) <= 1/2
-                  1 - X(lambda) * exp(-alpha_small)    if X(lambda) > 1/2
-  with alpha_small = (0.17 - 0.033) * exp(-1).
-  On this interval, admissibility (X(lambda), Y(lambda)) in R is taken from
-  Lemma 14 / Theorem 1. The validator still checks F > 0, F' > 0, and the
-  main inequality.
+      Y(lambda) = 1 - X(lambda).
+  The Erdős-Szekeres bound proves (X,Y) belongs to R on this interval.
+  The validator checks F > 0, F' > 0, and the main inequality.
 
 - For LAMBDA_SPLIT <= lambda <= 1, the submission supplies piecewise-constant
-  M and Y, and the validator checks condition (2) against the fixed inner
-  approximation R_0.
+  M and Y, and the validator checks condition (2) against both orientations
+  of the published GNNW rate bound (coefficient 0.03).
+  Positive margins on every closed step interval, including both sides of
+  each breakpoint, give the finite-cover version of Theorem 14's proof:
+  on each [epsilon,1], only finitely many witness choices are needed.
 
 The polynomial correction is now
     p(lambda) = a1*lambda + a2*lambda^2 + ... + ad*lambda^d
@@ -31,16 +31,15 @@ import mpmath as mp
 
 from . import ValidationResult, load_solution, output_result, success, failure
 
-# --- Global constants ---
-LAMBDA_SPLIT = mp.mpf("1e-3")
-MAX_BREAKPOINTS = 500
-BETA_R0 = mp.mpf("0.033")
-ALPHA_SMALL = (mp.mpf("0.17") - BETA_R0) / mp.e
-
 WORK_DPS = 100
 mp.mp.dps = WORK_DPS
 mp.iv.dps = WORK_DPS
 iv = mp.iv
+
+# --- Global constants ---
+LAMBDA_SPLIT = mp.mpf("1e-3")
+MAX_BREAKPOINTS = 500
+BETA_R0 = mp.mpf("0.03")
 
 LOG_SUBDIVS_SMALL = 120
 LINEAR_SUBDIVS_LARGE = 32
@@ -274,11 +273,14 @@ def _U_minus_mu_a_interval(mu_lo: mp.mpf, mu_hi: mp.mpf, a: mp.mpf) -> mp.mpf:
 
 
 def B_of_a(a: mp.mpf) -> mp.mpf:
-    """Rigorous upper bound on the symmetric R_0 boundary threshold.
+    """Rigorous upper bound on the Ramsey-region boundary threshold.
 
-    If a = -log x and b = -log y, then the pair is accepted iff
-        b >= B_of_a(a).
-    This accounts for symmetry: either (x,y) in R_0 or (y,x) in R_0.
+    If a = -log x and b = -log y, the checker certifies the pair when
+        b > B_of_a(a).
+    Both orientations must satisfy the rate bound: a + mu*b >= U(mu)
+    and b + mu*a >= U(mu) for every 0 < mu <= 1. The first covers
+    k >= ell and the second covers ell >= k. Their intersection, not
+    their union, is a certified subset of the admissible region R.
 
     Uses interval arithmetic over bisection brackets for rigorous bounds.
     """
@@ -287,16 +289,22 @@ def B_of_a(a: mp.mpf) -> mp.mpf:
     elif a > A1:
         bu = U1 - a
     else:
+        # For extremely small a, the maximizer is below the finite root
+        # search range. Reject conservatively instead of extrapolating.
+        if a <= A_of_mu(mp.mpf("1e-60")):
+            return mp.inf
         lo, hi = _bracket_A(a)
         bu = _Up_interval(lo, hi)
 
     if a < UP1:
         bs = U1 - a
     else:
+        if a >= Up(mp.mpf("1e-60")):
+            return mp.inf
         lo, hi = _bracket_Up(a)
         bs = _U_minus_mu_a_interval(lo, hi, a)
 
-    return max(mp.mpf(0), min(bu, bs))
+    return max(mp.mpf(0), bu, bs)
 
 
 # ---------- interval helpers ----------
@@ -333,95 +341,56 @@ def linear_intervals(lo: mp.mpf, hi: mp.mpf, n: int) -> list[tuple[mp.mpf, mp.mp
 
 
 # ---------- small-lambda proof machinery ----------
-def polynomial_tail_bounds(coeffs: Sequence[mp.mpf], delta: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
-    """For 0 < lambda <= delta <= 1 and p(lambda)=sum_{i>=1} a_i lambda^i,
-    use local small-regime bounds
-        |p(lambda)| <= C0(delta) * lambda,
-        |p'(lambda) - p(lambda)| <= C1(delta).
-
-    Writing i = j+1 for coeffs[j] = a_i, we have
-        |a_i lambda^i| <= |a_i| delta^(i-1) lambda,
-    so
-        C0(delta) = sum_{i>=1} |a_i| delta^(i-1).
-
-    Also
-        p'(lambda) - p(lambda) = sum_{i>=1} a_i lambda^(i-1) (i - lambda).
-    For i=1, sup_{0<lambda<=delta} |1-lambda| = 1.
-    For i>=2 and delta <= 1, lambda^(i-1)(i-lambda) is increasing on (0,delta],
-    so its supremum is delta^(i-1) (i-delta).
-    Hence we may take
-        C1(delta) = |a_1| + sum_{i>=2} |a_i| delta^(i-1) (i-delta).
-
-    These are much sharper than the global (0,1] bounds and are sufficient because
-    the analytic tail proof is only used on (0, lambda_tail] with lambda_tail <= delta.
-    """
-    if not (0 < delta <= 1):
-        raise ValueError(f"delta must satisfy 0 < delta <= 1, got {delta}")
-
-    C0 = mp.mpf("0")
-    C1 = mp.mpf("0")
-    delta_pow = mp.mpf("1")  # delta^(i-1)
-
-    for j, a in enumerate(coeffs):
-        i = j + 1
-        aa = abs(a)
-        C0 += aa * delta_pow
-        if i == 1:
-            C1 += aa
-        else:
-            C1 += aa * delta_pow * (i - delta)
-        delta_pow *= delta
-
-    return C0, C1
-
-
 def prove_small_tail_endpoint(coeffs: Sequence[mp.mpf]) -> mp.mpf:
-    """Choose a tiny lambda_tail > 0 such that on (0, lambda_tail] the theorem conditions
-    follow from simple analytic inequalities depending only on the submitted coefficients.
+    """Find a tail on which an explicit lower bound for slack/lambda is positive."""
+    delta = LAMBDA_SPLIT
+    for _ in range(200):
+        if small_tail_slack_coefficient(coeffs, delta) > 0:
+            return delta
+        delta /= 2
+    return mp.mpf(0)
+
+
+def small_tail_slack_coefficient(coeffs: Sequence[mp.mpf], delta: mp.mpf) -> mp.mpf:
+    """Lower bound for theorem slack divided by lambda on (0, delta].
+
+    Let q=exp(-F'), m=lambda*exp(-lambda), and a1=coeffs[0]. Bounds
+    q_lo*lambda <= q <= q_hi*lambda and (1-delta)*lambda <= m <= lambda
+    yield 1-X >= m+q-m*q >= y_coeff*lambda. The logarithmic bounds
+    below then cancel the two lambda*log(lambda) terms exactly.
     """
-    C0, C1 = polynomial_tail_bounds(coeffs, LAMBDA_SPLIT)
-
-    # If q = exp(-F'), M <= 1/4 and q <= 1/4, then
-    #   -log X <= M/(1-M) + q/((1-M)(1-q)) <= Acoef * lambda.
-    logY_floor = mp.log(1 - mp.e**(-ALPHA_SMALL))
-    Acoef = mp.mpf("4") / 3 + (mp.mpf("16") / 9) * mp.e**(C1)
-
-    candidates = [
-        LAMBDA_SPLIT,
-        mp.mpf("0.25"),
-        mp.e**(-(C1 + mp.log(4))),  # ensures F' >= log 4, hence q <= 1/4
-        mp.e**(-(C0 + 1)),          # ensures F > 0 from -lambda log lambda dominance
-        mp.e**(-2 * (C0 + Acoef / 2 - logY_floor / 2 + 1)),
-    ]
-    return min(candidates)
+    a1 = coeffs[0]
+    p_error = abs(a1) * delta
+    d_error = abs(a1) * delta
+    for i, a in enumerate(coeffs[1:], start=2):
+        p_error += abs(a) * delta ** (i - 1)
+        d_error += (i + delta) * abs(a) * delta ** (i - 1)
+    # |exp(-lambda)*p/lambda-a1| <= p_error. The (i + delta)
+    # term also covers the higher-degree terms subtracted in p' - p.
+    # The last |a1|*delta covers the exponential factor on a1.
+    d_error += abs(a1) * delta
+    q_lo = mp.exp(-a1 - d_error) / (1 + delta)
+    q_hi = mp.exp(-a1 + d_error)
+    if delta >= 1 or q_hi * delta >= 1:
+        return -mp.inf
+    y_coeff = 1 - delta + q_lo - delta * q_hi
+    if y_coeff <= 0:
+        return -mp.inf
+    logx_loss = 1 / (1 - delta) + q_hi / ((1 - delta) * (1 - q_hi * delta))
+    return 1 + a1 - p_error + (mp.log(y_coeff) - delta - logx_loss) / 2
 
 
 def validate_analytic_small_tail(coeffs: Sequence[mp.mpf]) -> tuple[bool, str, mp.mpf]:
     """Prove the theorem conditions on (0, lambda_tail] analytically."""
-    C0, C1 = polynomial_tail_bounds(coeffs, LAMBDA_SPLIT)
-    logY_floor = mp.log(1 - mp.e**(-ALPHA_SMALL))
-    Acoef = mp.mpf("4") / 3 + (mp.mpf("16") / 9) * mp.e**(C1)
-
     lam = prove_small_tail_endpoint(coeffs)
-
-    # F(lambda) >= -lambda log lambda - C0 lambda
-    f_lb = -lam * mp.log(lam) - C0 * lam
-    if f_lb <= 0:
+    if lam == 0:
+        return False, "analytic small-tail proof failed for the main inequality", lam
+    # q_hi*lambda < 1 proves F' > 0. The elementary lower bound
+    # F/lambda >= -log(lambda)+1+a1-p_error proves F > 0.
+    a1 = coeffs[0]
+    p_error = abs(a1) * lam + sum(abs(a) * lam ** i for i, a in enumerate(coeffs[1:], start=1))
+    if -mp.log(lam) + 1 + a1 - p_error <= 0:
         return False, f"analytic small-tail proof failed for F at lambda={lam}", lam
-
-    # F'(lambda) >= -log lambda - C1
-    fp_lb = -mp.log(lam) - C1
-    if fp_lb <= mp.log(4):
-        return False, f"analytic small-tail proof failed for F' at lambda={lam}", lam
-
-    # With M=lambda e^{-lambda} and Y >= 1-exp(-alpha_small),
-    # slack >= 1/2 lambda log(1/lambda) - O(lambda).
-    slack_lb = (
-        -lam * mp.log(lam) - C0 * lam
-        + mp.mpf("0.5") * (-Acoef * lam + lam * mp.log(lam) - lam**2 + lam * logY_floor)
-    )
-    if slack_lb <= 0:
-        return False, f"analytic small-tail proof failed for the main inequality at lambda={lam}", lam
 
     return True, "", lam
 
@@ -434,28 +403,8 @@ def logX_interval_small(lo: mp.mpf, hi: mp.mpf, coeffs: Sequence[mp.mpf]):
     return iv.log(one - m_int) + iv.log(one - iv.exp(-fp_int)) / (one - m_int)
 
 
-def small_branch_logY(logx_int):
-    x_int = iv.exp(logx_int)
-    half_log = mp.log(mp.mpf("0.5"))
-    one = iv.mpf(1)
-
-    # Entire interval in X > 1/2 branch.
-    if interval_lower(logx_int) > half_log:
-        return iv.log(one - x_int * mp.e**(-ALPHA_SMALL)), "upper"
-
-    # Entire interval in X < 1/2 branch.
-    if interval_upper(logx_int) < half_log:
-        return ALPHA_SMALL + iv.log(one - x_int), "lower"
-
-    return None, "split"
-
-
 def check_small_interval(lo: mp.mpf, hi: mp.mpf,
-                         coeffs: Sequence[mp.mpf],
-                         depth: int = 0) -> tuple[bool, str, mp.mpf]:
-    if depth > 40:
-        return False, f"small-lambda branch ambiguity persisted on [{lo}, {hi}]", mp.inf
-
+                         coeffs: Sequence[mp.mpf]) -> tuple[bool, str, mp.mpf]:
     f_int = f_interval(lo, hi, coeffs)
     fp_int = fp_interval(lo, hi, coeffs)
 
@@ -466,19 +415,7 @@ def check_small_interval(lo: mp.mpf, hi: mp.mpf,
 
     lam = iv.mpf([lo, hi])
     logx_int = logX_interval_small(lo, hi, coeffs)
-    logy_int, branch = small_branch_logY(logx_int)
-
-    if logy_int is None:
-        mid = mp.sqrt(lo * hi)
-        ok, msg, val = check_small_interval(lo, mid, coeffs, depth + 1)
-        if not ok:
-            return ok, msg, val
-        return check_small_interval(mid, hi, coeffs, depth + 1)
-
-    # The theorem requires Y in (0,1). In the lower branch Y = exp(alpha)*(1-X),
-    # which can exceed 1 when X is very small. Reject if Y >= 1 anywhere.
-    if interval_upper(logy_int) >= 0:
-        return False, f"small-lambda Y(lambda) >= 1 somewhere on [{lo}, {hi}]", interval_upper(logy_int)
+    logy_int = iv.log(iv.mpf(1) - iv.exp(logx_int))
 
     half = iv.mpf(mp.mpf("0.5"))
     # Since M(lambda) = lambda e^{-lambda}, we have lambda log M = lambda(log lambda - lambda).
@@ -487,7 +424,7 @@ def check_small_interval(lo: mp.mpf, hi: mp.mpf,
     if interval_lower(slack_int) <= 0:
         return False, f"main inequality failed somewhere on [{lo}, {hi}]", interval_lower(slack_int)
 
-    return True, branch, interval_lower(slack_int)
+    return True, "", interval_lower(slack_int)
 
 
 # ---------- large-lambda checks ----------
@@ -615,7 +552,7 @@ def validate(solution: Any) -> ValidationResult:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Validate Ramsey upper-bound certificate (split Theorem 13 validator; arbitrary polynomial degree)"
+        description="Validate Ramsey upper-bound certificate (split Theorem 14 validator; arbitrary polynomial degree)"
     )
     parser.add_argument("solution", help="Solution as JSON string or path to JSON file")
     args = parser.parse_args()

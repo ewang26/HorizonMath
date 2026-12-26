@@ -7,6 +7,7 @@ Handles direction-aware comparison (minimize vs maximize).
 """
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,16 +17,17 @@ from typing import Any, Optional
 @dataclass
 class BaselineComparison:
     """Result of comparing achieved metric against baseline."""
-    result: str  # 'beats_baseline', 'matches_baseline', 'below_baseline', 'no_baseline'
+    result: str  # 'beats_baseline', 'matches_baseline', 'below_baseline', 'no_baseline', 'invalid_metric'
     achieved_value: Optional[float]
     baseline_value: Optional[float]
     direction: Optional[str]  # 'minimize' or 'maximize'
     metric_name: Optional[str]
     improvement_percent: Optional[float]
     notes: Optional[str] = None
+    later_reference: Optional[dict] = None
 
     def to_dict(self) -> dict:
-        return {
+        fields = {
             'result': self.result,
             'achieved_value': self.achieved_value,
             'baseline_value': self.baseline_value,
@@ -34,6 +36,9 @@ class BaselineComparison:
             'improvement_percent': self.improvement_percent,
             'notes': self.notes
         }
+        if self.later_reference is not None:
+            fields['later_reference'] = self.later_reference
+        return fields
 
 
 def load_baselines(baselines_path: Path) -> dict[str, dict]:
@@ -53,7 +58,7 @@ def load_baselines(baselines_path: Path) -> dict[str, dict]:
     return {b['problem_id']: b for b in baselines_list}
 
 
-def parse_baseline_value(value_str: str) -> Optional[float]:
+def parse_baseline_value(value_str: str | int | float) -> Optional[float]:
     """
     Parse a baseline value string to float.
 
@@ -65,8 +70,10 @@ def parse_baseline_value(value_str: str) -> Optional[float]:
     - "1/64" (simple fractions)
     - "-3/4" (negative fractions)
     """
-    if not value_str:
+    if value_str is None or isinstance(value_str, bool):
         return None
+    if isinstance(value_str, (int, float)):
+        return float(value_str) if math.isfinite(value_str) else None
 
     # Remove ellipsis and trailing dots
     value_str = re.sub(r'\.\.\.?$', '', str(value_str))
@@ -101,7 +108,7 @@ def get_metric_value(metrics: dict, baseline_data: dict) -> Optional[float]:
     Extract the relevant metric value from validator metrics.
 
     Resolution order:
-    1. Explicit metric_key from baseline config (most reliable)
+    1. A configured metric_key is required. Only infer a metric if no key is configured.
     2. Direct match of baseline metric name to validator key
     3. Common metric name mappings
     4. Fall back to 'ratio' key
@@ -114,8 +121,15 @@ def get_metric_value(metrics: dict, baseline_data: dict) -> Optional[float]:
 
     # 1. Explicit metric_key (highest priority - unambiguous mapping)
     metric_key = baseline_info.get('metric_key')
-    if metric_key and metric_key in metrics and isinstance(metrics[metric_key], (int, float)):
-        return float(metrics[metric_key])
+    if metric_key:
+        # Never substitute another quantity, e.g. raw density for a size ratio.
+        value = metrics.get(metric_key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        try:
+            return float(value)
+        except OverflowError:
+            return None
 
     baseline_metric = baseline_info.get('metric', '').lower()
 
@@ -167,17 +181,7 @@ def compare_against_baseline(
     metrics: dict,
     baselines: dict[str, dict]
 ) -> BaselineComparison:
-    """
-    Compare achieved metric against baseline value.
-
-    Args:
-        problem_id: The problem identifier
-        metrics: Dict of metrics from validator
-        baselines: Dict of baseline data keyed by problem_id
-
-    Returns:
-        BaselineComparison with result and improvement percentage
-    """
+    """Score the fixed task and, when available, report a later comparison separately."""
     if problem_id not in baselines:
         return BaselineComparison(
             result='no_baseline',
@@ -198,8 +202,9 @@ def compare_against_baseline(
 
     baseline_value = parse_baseline_value(baseline_value_str)
     if baseline_value is None:
+        # Only construction tasks without a metric may pass on validity alone.
         return BaselineComparison(
-            result='no_baseline',
+            result='invalid_metric' if baseline_info.get('metric_key') else 'no_baseline',
             achieved_value=None,
             baseline_value=None,
             direction=direction,
@@ -209,135 +214,52 @@ def compare_against_baseline(
         )
 
     achieved_value = get_metric_value(metrics, baseline_data)
-    if achieved_value is None:
+    if achieved_value is None or not math.isfinite(achieved_value):
+        # A missing measurement must not count as a valid unscored construction.
         return BaselineComparison(
-            result='no_baseline',
+            result='invalid_metric',
             achieved_value=None,
             baseline_value=baseline_value,
             direction=direction,
             metric_name=metric_name,
             improvement_percent=None,
-            notes=f"Could not extract relevant metric from: {metrics}"
+            notes=f"Missing or invalid metric for {problem_id}"
         )
 
-    # Compare based on direction
-    def _values_match(a, b, rtol=1e-12):
-        if a == b:
-            return True
-        denom = max(abs(a), abs(b))
-        return denom > 0 and abs(a - b) / denom < rtol
+    def verdict(target: float) -> str:
+        if math.isclose(achieved_value, target, rel_tol=1e-12, abs_tol=0):
+            return 'matches_baseline'
+        if (direction == 'minimize' and achieved_value < target) or (
+            direction == 'maximize' and achieved_value > target
+        ):
+            return 'beats_baseline'
+        return 'below_baseline'
 
-    if direction == 'minimize':
-        if baseline_value == 0:
-            if _values_match(achieved_value, 0):
-                return BaselineComparison(
-                    result='matches_baseline',
-                    achieved_value=achieved_value,
-                    baseline_value=baseline_value,
-                    direction=direction,
-                    metric_name=metric_name,
-                    improvement_percent=0.0
-                )
-            else:
-                return BaselineComparison(
-                    result='below_baseline',
-                    achieved_value=achieved_value,
-                    baseline_value=baseline_value,
-                    direction=direction,
-                    metric_name=metric_name,
-                    improvement_percent=None
-                )
-        if achieved_value < baseline_value and not _values_match(achieved_value, baseline_value):
-            improvement = ((baseline_value - achieved_value) / baseline_value) * 100
-            return BaselineComparison(
-                result='beats_baseline',
-                achieved_value=achieved_value,
-                baseline_value=baseline_value,
-                direction=direction,
-                metric_name=metric_name,
-                improvement_percent=round(improvement, 2)
-            )
-        elif _values_match(achieved_value, baseline_value):
-            return BaselineComparison(
-                result='matches_baseline',
-                achieved_value=achieved_value,
-                baseline_value=baseline_value,
-                direction=direction,
-                metric_name=metric_name,
-                improvement_percent=0.0
-            )
-        else:
-            deficit = ((achieved_value - baseline_value) / baseline_value) * 100
-            return BaselineComparison(
-                result='below_baseline',
-                achieved_value=achieved_value,
-                baseline_value=baseline_value,
-                direction=direction,
-                metric_name=metric_name,
-                improvement_percent=round(-deficit, 2)
-            )
+    result = verdict(baseline_value)
+    improvement = None
+    if result == 'matches_baseline':
+        improvement = 0.0
+    elif baseline_value != 0:
+        delta = achieved_value - baseline_value
+        if direction == 'minimize':
+            delta = -delta
+        improvement = round(100 * delta / abs(baseline_value), 2)
 
-    elif direction == 'maximize':
-        if baseline_value == 0:
-            if _values_match(achieved_value, 0):
-                return BaselineComparison(
-                    result='matches_baseline',
-                    achieved_value=achieved_value,
-                    baseline_value=baseline_value,
-                    direction=direction,
-                    metric_name=metric_name,
-                    improvement_percent=0.0
-                )
-            else:
-                return BaselineComparison(
-                    result='beats_baseline',
-                    achieved_value=achieved_value,
-                    baseline_value=baseline_value,
-                    direction=direction,
-                    metric_name=metric_name,
-                    improvement_percent=None
-                )
-        if achieved_value > baseline_value and not _values_match(achieved_value, baseline_value):
-            improvement = ((achieved_value - baseline_value) / baseline_value) * 100
-            return BaselineComparison(
-                result='beats_baseline',
-                achieved_value=achieved_value,
-                baseline_value=baseline_value,
-                direction=direction,
-                metric_name=metric_name,
-                improvement_percent=round(improvement, 2)
-            )
-        elif _values_match(achieved_value, baseline_value):
-            return BaselineComparison(
-                result='matches_baseline',
-                achieved_value=achieved_value,
-                baseline_value=baseline_value,
-                direction=direction,
-                metric_name=metric_name,
-                improvement_percent=0.0
-            )
-        else:
-            deficit = ((baseline_value - achieved_value) / baseline_value) * 100
-            return BaselineComparison(
-                result='below_baseline',
-                achieved_value=achieved_value,
-                baseline_value=baseline_value,
-                direction=direction,
-                metric_name=metric_name,
-                improvement_percent=round(-deficit, 2)
-            )
+    later = None
+    reference = baseline_data.get('later_reference')
+    if reference:
+        later = {key: reference[key] for key in ('value', 'as_of', 'source', 'url')}
+        later['result'] = verdict(reference['value'])
 
-    else:
-        # Unknown direction, just report values
-        return BaselineComparison(
-            result='below_baseline',
-            achieved_value=achieved_value,
-            baseline_value=baseline_value,
-            direction=direction,
-            metric_name=metric_name,
-            improvement_percent=None,
-            notes=f"Unknown optimization direction: {direction}"
-        )
+    return BaselineComparison(
+        result=result,
+        achieved_value=achieved_value,
+        baseline_value=baseline_value,
+        direction=direction,
+        metric_name=metric_name,
+        improvement_percent=improvement,
+        later_reference=later,
+    )
 
 
 def get_default_baselines_path() -> Path:

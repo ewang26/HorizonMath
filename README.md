@@ -197,6 +197,33 @@ uv run python scripts/evaluate.py --list-problems --mode benchmark
 uv run python scripts/evaluate.py --list-problems --dataset extended
 ```
 
+### Reading benchmark comparisons
+
+A benchmark pass means the submission improved the fixed target in the prompt. It does not establish a research record. For example, a valid 604-point configuration in dimension 11 beats the original 593-point target and ties the [later 604-point construction](https://arxiv.org/abs/2606.10402).
+
+The December 2026 revision adds a second comparison for six tasks. In JSON, `baseline_comparison.result` controls the benchmark score. The optional `baseline_comparison.later_reference` gives the newer value, date, source and verdict. Both comparisons use the same metric, direction and relative tolerance. These are dated snapshots. Public certificates remain excluded from discovery credit.
+
+| Task | Fixed target | Later reference |
+| --- | ---: | ---: |
+| Kissing number, dimension 11 | 593 | [604](https://arxiv.org/abs/2606.10402) |
+| Elliptic curve rank lower bound | 29 | [32](https://dujella.github.io/tors/rankhist.html) |
+| Diagonal Ramsey upper bound | 3.7992 | [3.69507](https://arxiv.org/abs/2609.14525) |
+| Thin triangles, 128 slopes | 0.1148103258186177 | [0.10673456419616238](https://einsteinarena.com/api/solutions/2816) |
+| Nonnegative autocorrelation | 1.5028503020710076 | [1.5026681854204647](https://einsteinarena.com/api/solutions/3952) |
+| Signed autocorrelation | 1.4545548626983325 | [1.4483102067319116](https://einsteinarena.com/api/solutions/3948) |
+
+The last three values come from replaying public constructions. Their `data_sha256` fields in [baselines.json](data/baselines.json) hash the EinsteinArena submission's `data` object serialized with Python's `json.dumps(data, sort_keys=True, separators=(',', ':')).encode()`. The final digits may vary by platform.
+
+**Scoring corrections**
+
+- Finite-field Kakeya compares the set size with [(2p³ + 7p² − 1)/8](https://dualverse.ai/station/math/finite-field-kakeya/) at the submitted prime p ≡ 1 mod 4. The previous density target of 0.2107 was below the [proven lower bound of 1/4](https://arxiv.org/abs/2108.00074).
+- Merit factor uses [the length-191 reference](https://doi.org/10.1109/ACCESS.2018.2789916) at full precision, 36481/3806, for all lengths of at least 100. The rounded value 9.5851 credited a tie as a win.
+- Dimension 9 compares point counts with 306. Difference bases and parametric spherical codes count test cases beating their individual targets. All cases must be valid and at least one must improve.
+- The Ramsey validator checks both orientations of the [published rate bound](https://arxiv.org/abs/2407.19026v2). The original 3.6961 witness fails this check. The later independent proof uses a different argument.
+- Thin-triangle area uses rational arithmetic on the submitted intercepts to avoid loss of width under large translations.
+
+For historical comparisons, use the original evaluation commit. For revised scores, revalidate the raw submissions. Missing or non-finite required metrics return `invalid_metric` and cannot earn a pass.
+
 ### LLM Output Format
 
 LLMs should output a `proposed_solution()` function:
