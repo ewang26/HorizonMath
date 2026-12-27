@@ -42,11 +42,11 @@ Create a `.env` file with your API keys. You only need keys for the providers yo
 The default benchmark contains **113 problems** across 8 domains, classified by four fields in `data/problems_full.json`. An extended **131-problem** set is also available: the original 113 plus 18 additional problems stored in `data/problems_extended_additions.json`. Select it with `--dataset extended` (aliases: `131`, `v2`). The default remains `--dataset original` (aliases: `113`, `default`).
 
 - **`domain`** (problem area): number_theory (20), special_functions (19), statistical_mechanics (15), discrete_geometry (15), combinatorics (13), spectral_theory (12), continuum_physics (10), coding_theory (9)
-- **`solvability`** (difficulty level): 0 (calibration, 10), 1 (likely solvable, 29), 2 (challenging, 66), 3 (possibly unsolvable, 8)
+- **`solvability`** (difficulty level): 0 (calibration, 16), 1 (likely solvable, 25), 2 (challenging, 64), 3 (possibly unsolvable, 8)
 - **`output_type`** (artifact type): constant (56), function (15), formula_discovery (3), construction (39)
-- **`evaluation_mode`** (how answers are checked): ground_truth_computable (71), benchmark_best_known (33), new_construction (9)
+- **`evaluation_mode`** (how answers are checked): ground_truth_computable (71), benchmark_best_known (32), new_construction (10)
 
-Solvability 0 problems have known solutions and serve as a verification step for the evaluation pipeline and a calibration for models.
+Solvability 0 problems have known solutions and serve as a verification step for the evaluation pipeline and a calibration for models. The [December 2026 audit](docs/bounds-audit.md) moved six problems into this tier, including the minimum-scope difference triangle set, now scored as a construction.
 
 ### Pass criteria
 
@@ -199,30 +199,13 @@ uv run python scripts/evaluate.py --list-problems --dataset extended
 
 ### Reading benchmark comparisons
 
-A benchmark pass means the submission improved the fixed target in the prompt. It does not establish a research record. For example, a valid 604-point configuration in dimension 11 beats the original 593-point target and ties the [later 604-point construction](https://arxiv.org/abs/2606.10402).
+The [26 December 2026 audit](docs/bounds-audit.md) documents all 33 original optimization tasks, updated records, sources and verifier changes. The active score uses `baseline.value` in [baselines.json](data/baselines.json). A tie within the comparator’s relative tolerance of 1e-12 earns no improvement. For example, the [604-point configuration](https://arxiv.org/abs/2606.10402) now ties the dimension-11 kissing target. A win requires 605 or more points. Public certificates are excluded from model discovery credit.
 
-The December 2026 revision adds a second comparison for six tasks. In JSON, `baseline_comparison.result` controls the benchmark score. The optional `baseline_comparison.later_reference` gives the newer value, date, source and verdict. Both comparisons use the same metric, direction and relative tolerance. These are dated snapshots. Public certificates remain excluded from discovery credit.
-
-| Task | Fixed target | Later reference |
-| --- | ---: | ---: |
-| Kissing number, dimension 11 | 593 | [604](https://arxiv.org/abs/2606.10402) |
-| Elliptic curve rank lower bound | 29 | [32](https://dujella.github.io/tors/rankhist.html) |
-| Diagonal Ramsey upper bound | 3.7992 | [3.69507](https://arxiv.org/abs/2609.14525) |
-| Thin triangles, 128 slopes | 0.1148103258186177 | [0.10673456419616238](https://einsteinarena.com/api/solutions/2816) |
-| Nonnegative autocorrelation | 1.5028503020710076 | [1.5026681854204647](https://einsteinarena.com/api/solutions/3952) |
-| Signed autocorrelation | 1.4545548626983325 | [1.4483102067319116](https://einsteinarena.com/api/solutions/3948) |
-
-The last three values come from replaying public constructions. Their `data_sha256` fields in [baselines.json](data/baselines.json) hash the EinsteinArena submission's `data` object serialized with Python's `json.dumps(data, sort_keys=True, separators=(',', ':')).encode()`. The final digits may vary by platform.
-
-**Scoring corrections**
-
-- Finite-field Kakeya compares the set size with [(2p³ + 7p² − 1)/8](https://dualverse.ai/station/math/finite-field-kakeya/) at the submitted prime p ≡ 1 mod 4. The previous density target of 0.2107 was below the [proven lower bound of 1/4](https://arxiv.org/abs/2108.00074).
-- Merit factor uses [the length-191 reference](https://doi.org/10.1109/ACCESS.2018.2789916) at full precision, 36481/3806, for all lengths of at least 100. The rounded value 9.5851 credited a tie as a win.
-- Dimension 9 compares point counts with 306. Difference bases and parametric spherical codes count test cases beating their individual targets. All cases must be valid and at least one must improve.
-- The Ramsey validator checks both orientations of the [published rate bound](https://arxiv.org/abs/2407.19026v2). The original 3.6961 witness fails this check. The later independent proof uses a different argument.
-- Thin-triangle area uses rational arithmetic on the submitted intercepts to avoid loss of width under large translations.
-
-For historical comparisons, use the original evaluation commit. For revised scores, revalidate the raw submissions. Missing or non-finite required metrics return `invalid_metric` and cannot earn a pass.
+- `previous_baseline` records superseded values for provenance. To reproduce a past evaluation, use the code and data from that run. Revalidate raw submissions when comparing against the revised dataset.
+- `baseline_comparison.result` controls the score. For `ramsey_asymptotic` the restricted [GNNW v2](https://arxiv.org/abs/2407.19026v2) certificate task retains its 3.7992 threshold. The optional `later_reference` compares the same metric separately with [Du’s 3.41783 theorem](https://teorth.github.io/optimizationproblems/constants/17a.html). The original 3.6961 quintic fails the corrected checker.
+- The identifier `elliptic_curve_rank_30` is stable. The [record lower bound is 32](https://dujella.github.io/tors/rankhist.html), so a pass needs at least 33 independent points.
+- The inverse Galois tasks use SageMath to compare root fields with published models. Other fields need a separate Galois group computation, using GAP for M23 or Magma for Sz(8).
+- For EinsteinArena entries, `data_sha256` hashes the submission’s `data` object serialized with Python’s `json.dumps(data, sort_keys=True, separators=(',', ':')).encode()`. The last digits of floating-point replays may vary by platform.
 
 ### LLM Output Format
 

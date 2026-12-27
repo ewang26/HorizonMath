@@ -6,7 +6,7 @@ A spherical t-design on Sⁿ⁻¹ is a finite set of points such that the averag
 of any polynomial of degree ≤ t over the points equals the integral over the sphere.
 
 For a spherical 7-design on S³ (4D sphere), the minimum number of points
-is bounded below by (t+d-1 choose d-1) + (t+d-2 choose d-1) for d=4, t=7.
+has Delsarte–Goethals–Seidel lower bound 2 binom(d + (t-3)/2, d-1) = 40.
 
 This validator checks:
 1. All points are on the unit sphere S³
@@ -23,7 +23,6 @@ from itertools import product
 from typing import Any
 
 import numpy as np
-from scipy.special import comb
 
 from . import ValidationResult, load_solution, output_result, success, failure
 

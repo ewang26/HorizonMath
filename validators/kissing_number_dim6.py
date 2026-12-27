@@ -5,7 +5,7 @@ Validator for problem 063: Kissing Number in Dimension 6
 The kissing number τ₆ is the maximum number of non-overlapping unit spheres
 that can touch a central unit sphere in 6 dimensions.
 
-Known bounds: 72 ≤ τ₆ ≤ 77
+Benchmark target: more than 72 points.
 
 A valid kissing configuration is a set of unit vectors in R⁶ (contact points
 on the central sphere) such that the Euclidean distance between any two

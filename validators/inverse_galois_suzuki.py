@@ -7,8 +7,8 @@ Suzuki group Sz(8) = ²B₂(8) (order 29,120).
 
 This validator uses SageMath to:
 1. Check the polynomial is irreducible over ℚ
-2. Compute the Galois group
-3. Verify it has the correct order and properties
+2. Compare its root field to the published Sz(8) examples
+3. For other fields use Magma, if installed, to certify simplicity and order
 
 Expected input format:
     {"coefficients": [a₀, a₁, ..., aₙ]}  for polynomial a₀ + a₁x + ... + aₙxⁿ
@@ -23,6 +23,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ._galois_check import field_check, parse_coefficients
+from ._galois_models import SZ8_MODELS
 from . import (
     ValidationResult,
     load_solution,
@@ -55,18 +57,23 @@ if not f.is_irreducible():
     exit(0)
 
 print("Polynomial is irreducible over Q")
+{field_check(SZ8_MODELS)}
 
 try:
-    G = f.galois_group(pari_group=True)
-    group_order = G.order()
-    print(f"Galois group order: {{group_order}}")
-
-    if group_order == {SZ8_ORDER}:
+    # PARI polgalois only supports degrees <= 11. For a different field,
+    # use Magma directly, avoiding transitive group tables at degree 65.
+    # Sz(8) is the unique simple group of order 29120.
+    import shutil
+    if not shutil.which("magma"):
+        raise RuntimeError("Could not verify a published root field. Other fields require Magma.")
+    magma.eval("R<x> := PolynomialRing(Rationals()); F := R!" + str([int(c) for c in coeffs]) + ";")
+    magma.eval("G, roots, data := GaloisGroup(F);")
+    if magma.eval("#G eq {SZ8_ORDER} and IsSimple(G) and GaloisProof(F, data);").strip() == "true":
         print("RESULT: SUCCESS")
-        print(f"MESSAGE: Galois group has order {SZ8_ORDER}, consistent with Sz(8)")
+        print("MESSAGE: Verified Galois group Sz(8)")
     else:
         print("RESULT: FAIL")
-        print(f"MESSAGE: Galois group order {{group_order}} != {SZ8_ORDER} (Sz(8))")
+        print("MESSAGE: Did not certify Sz(8)")
 
 except Exception as e:
     print("RESULT: ERROR")
@@ -118,24 +125,9 @@ def validate(solution: Any) -> ValidationResult:
         ValidationResult with Galois group verification
     """
     try:
-        if isinstance(solution, dict) and 'coefficients' in solution:
-            coeffs = solution['coefficients']
-        elif isinstance(solution, list):
-            coeffs = solution
-        else:
-            return failure("Invalid format: expected dict with 'coefficients' or list")
-
-        coeffs = [int(c) for c in coeffs]
-    except (ValueError, TypeError) as e:
-        return failure(f"Failed to parse coefficients: {e}")
-
-    if len(coeffs) < 2:
-        return failure("Polynomial must have degree at least 1")
-
-    # Sz(8) acts on 65 points
-    degree = len(coeffs) - 1
-    if degree != 65:
-        return failure(f"Polynomial has degree {degree}, expected 65 for Sz(8)")
+        coeffs = parse_coefficients(solution, 65)
+    except ValueError as e:
+        return failure(str(e))
 
     return run_sage_verification(coeffs)
 

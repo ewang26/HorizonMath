@@ -2,7 +2,7 @@
 """
 Validator for schur_6: Maximum 6-Coloring with No Monochromatic x+y=z
 
-Expected input: a list `colors` of length N+1 where
+Expected input: {"coloring": colors} or a list `colors` of length N+1 where
   colors[0] = 0  (sentinel)
   colors[i] in {0,1,2,3,4,5} for i = 1..N
 
@@ -23,6 +23,8 @@ MAX_N = 10000
 
 def validate(sol: Any) -> ValidationResult:
     try:
+        if isinstance(sol, dict):
+            sol = sol.get("coloring")
         if not isinstance(sol, list):
             return failure(f"Expected a list, got {type(sol).__name__}.")
 
@@ -34,14 +36,14 @@ def validate(sol: Any) -> ValidationResult:
         if N > MAX_N:
             return failure(f"N={N} exceeds safety cap MAX_N={MAX_N}.")
 
-        if sol[0] != 0:
+        if type(sol[0]) is not int or sol[0] != 0:
             return failure("colors[0] must be 0.")
 
         # Validate entries and collect positions per color.
         pos = [[] for _ in range(6)]
         for i in range(1, N + 1):
             ci = sol[i]
-            if not isinstance(ci, int):
+            if type(ci) is not int:
                 return failure(f"colors[{i}] is not an int (got {type(ci).__name__}).")
             if ci < 0 or ci > 5:
                 return failure(f"colors[{i}]={ci} is out of range; must be in {{0,...,5}}.")

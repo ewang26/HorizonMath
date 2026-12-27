@@ -744,6 +744,21 @@ def final_answer_markdown(value: str) -> str:
     return "\n\n".join(blocks)
 
 
+def _restore_run_metadata(problems, evaluations):
+    """Use the original run's tiers and evaluation modes in this historical report."""
+    modes = {
+        "construction": "new_construction",
+        "benchmark": "benchmark_best_known",
+        "numeric": "ground_truth_computable",
+    }
+    for problem in problems:
+        row = evaluations[problem["id"]]
+        if row.get("solvability") is not None:
+            problem["solvability"] = row["solvability"]
+        if row.get("mode") in modes:
+            problem["evaluation_mode"] = modes[row["mode"]]
+
+
 def build_report(root: Path, archive: Path) -> tuple[dict[str, Any], str]:
     verify_fixed_certificates(root)
     problems = json.loads((root / "data/problems_full.json").read_text())
@@ -757,6 +772,7 @@ def build_report(root: Path, archive: Path) -> tuple[dict[str, Any], str]:
         row["problem_id"]: row
         for row in read_archive_jsonl(archive, "evaluation.jsonl")
     }
+    _restore_run_metadata(problems, evaluations)
     run_config = read_archive_json(archive, "config.json")
     original_summary = read_archive_json(archive, "summary.json")
     baselines = load_baselines(root / "data/baselines.json")
@@ -862,8 +878,11 @@ def build_report(root: Path, archive: Path) -> tuple[dict[str, Any], str]:
                 ]
                 validator_metrics["best_known_upper"] = benchmark_value
                 validator_metrics["improves_bound"] = False
+                # Reproduce the report against its original target even after
+                # the default dataset moves on to a stronger certificate.
+                historical = dict(baselines[problem_id]["baseline"], value=benchmark_value)
                 baseline_comparison = compare_against_baseline(
-                    problem_id, validator_metrics, baselines
+                    problem_id, validator_metrics, {problem_id: {"baseline": historical}}
                 ).to_dict()
                 validator_message = (
                     "Fixed certificate reproduces the frozen benchmark "

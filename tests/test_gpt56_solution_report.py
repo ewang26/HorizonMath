@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from build_gpt56_pro_solution_report import (  # noqa: E402
+    _restore_run_metadata,
     accepted_solution_classification,
 )
 from baseline_comparator import (  # noqa: E402
@@ -141,11 +142,11 @@ def test_fixed_certificates_pass_and_results_are_json_serializable():
         comparison = compare_against_baseline(
             problem_id, serialized["metrics"], baselines
         )
-        assert comparison.result == "matches_baseline"
-        assert comparison.improvement_percent == 0.0
+        assert comparison.result == "below_baseline"
+        assert comparison.improvement_percent < 0
 
 
-def test_generated_certificate_evidence_matches_updated_baselines():
+def test_generated_certificate_evidence_matches_historical_baselines():
     _require_generated_reports()
     artifact = json.loads(
         (REPORT_DIR / "gpt56_pro_final_solutions.json").read_text()
@@ -178,3 +179,11 @@ def test_public_report_uses_neutral_certificate_summary():
     assert "PRE-EXISTING CERTIFICATE — `autocorr_upper`" in markdown
     assert "PRE-EXISTING CERTIFICATE — `autocorr_signed_upper`" in markdown
     assert "urlopen" not in markdown
+
+
+def test_historical_report_uses_archived_classifications():
+    pid = "dts_7_5_min_scope"
+    problems = [{"id": pid, "evaluation_mode": "new_construction", "solvability": 0}]
+    _restore_run_metadata(problems, {pid: {"mode": "benchmark", "solvability": 1}})
+    assert problems[0]["evaluation_mode"] == "benchmark_best_known"
+    assert problems[0]["solvability"] == 1

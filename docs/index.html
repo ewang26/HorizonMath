@@ -64,7 +64,7 @@
 <section id="benchmark" class="section">
   <div class="container">
     <h2>Benchmark Overview</h2>
-    <p>The original 113-problem benchmark includes 10 calibration problems with known solutions and 103 problems classified as unsolved at the time of collection.</p>
+    <p>The original 113-problem benchmark includes 10 calibration problems with known solutions and 103 problems classified as unsolved at the time of collection. The tables below preserve that breakdown. The <a href="https://github.com/ewang26/HorizonMath/blob/main/docs/bounds-audit.md">December 2026 audit</a> brings the calibration count to 16.</p>
 
     <div class="stats-row">
       <div class="stat">
@@ -126,7 +126,7 @@
     <aside id="ramsey-correction" aria-labelledby="ramsey-heading">
       <h3 id="ramsey-heading">Correction to the diagonal Ramsey result</h3>
       <p>The original validator accepted a pair if either inequality held. The proof requires both. The submitted certificate for the exponential base <strong>3.6961</strong> fails the <a href="https://github.com/ewang26/HorizonMath/blob/19294cbc2401a53769a268c6cc42ba9155691bdf/validators/ramsey_asymptotic.py#L277-L307">corrected check</a>. We removed Ramsey credit from all three affected models, reducing the number of distinct results from six to five.</p>
-      <p><a href="https://arxiv.org/abs/2609.14525">Lu and Wang</a> independently proved a stronger bound of <span class="math">R(k,k) \le 3.69507^k</span> for sufficiently large <span class="math">k</span>. We thank <a href="https://github.com/ewang26/HorizonMath/issues/10">carlostoledo1891</a> for reporting the validator error.</p>
+      <p><a href="https://arxiv.org/abs/2609.14525">Lu and Wang</a> independently proved a stronger bound of <span class="math">R(k,k) \le 3.69507^k</span> for sufficiently large <span class="math">k</span>. In December, <a href="https://teorth.github.io/optimizationproblems/constants/17a.html">G. Du</a> proved a limsup upper bound of <strong>3.41783</strong> by a different method. We thank <a href="https://github.com/ewang26/HorizonMath/issues/10">carlostoledo1891</a> for reporting the validator error.</p>
     </aside>
     <figure class="performance-figure">
       <a href="static/model-performance.png" target="_blank" rel="noopener" aria-label="Open model performance figure at full resolution">
@@ -159,7 +159,7 @@
       <div class="discovery">
         <div class="discovery-badge">Bound improvement</div>
         <h3>Thin-Triangle Kakeya (128 slopes)</h3>
-        <p>GPT-5.4 Pro and GPT-5.6 Sol Max both improved on the original AlphaEvolve baseline. The construction in the paper reduces union area from <strong>0.1148103 to 0.1091480</strong>, a 4.93% improvement.</p>
+        <p>GPT-5.4 Pro and GPT-5.6 Sol Max both improved on the original AlphaEvolve baseline. The construction in the paper reduces union area from <strong>0.1148103 to 0.1091480</strong>, a 4.93% improvement. The <a href="https://einsteinarena.com/api/solutions/2816">November 2026 construction by Witness</a> reaches <strong>0.10673456419616238</strong>.</p>
       </div>
       <div class="discovery">
         <div class="discovery-badge">Closed-form discovery</div>
@@ -202,7 +202,7 @@
 <section id="examples" class="section">
   <div class="container">
     <h2>Example Problems</h2>
-    <p>These examples from Section 5 of the draft cover all three evaluation modes: closed-form discovery, bound improvement, and new construction.</p>
+    <p>These examples follow Section 5 of the draft, with updated construction targets.</p>
 
     <div class="example">
       <div class="example-header">
@@ -225,18 +225,18 @@
       <div class="example-header">
         <div class="example-meta">
           <span class="tag">Construction</span>
-          <span class="tag">Solvability 1</span>
-          <span class="tag">Bound improvement</span>
+          <span class="tag">Solvability 0</span>
+          <span class="tag">Known optimum</span>
         </div>
         <h3>Minimum-Scope Difference Triangle Set <span class="math">(7,5)</span></h3>
-        <p class="example-source">Shehadeh, M., Kingsford, W., &amp; Kschischang, F. R. (2026). <em>New Difference Triangle Sets by an FPGA-Based Search Technique.</em> J. Combin. Des., 34(1).</p>
+        <p class="example-source">Pau Garcia-Milà (2026). <a href="https://doi.org/10.5281/zenodo.25544649">Optimal (7,5) and (8,5) difference triangle sets</a>.</p>
       </div>
       <div class="example-body">
         <p>An <span class="math">(n,k)</span>-DTS is an <span class="math">n \times (k+1)</span> array <span class="math">A</span> with entries <span class="math">a_{i,j}</span> such that each row is strictly increasing and normalized:</p>
         <div class="math-block math-display">0 = a_{i,0} < a_{i,1} < \cdots < a_{i,k}</div>
         <p>Define the set of positive within-row differences:</p>
         <div class="math-block math-display">D = \{ a_{i,j} - a_{i,j'} : \text{for all } i, \text{ and } 0 \le j' < j \le k \}</div>
-        <p>All elements of <span class="math">D</span> must be distinct. The scope is <span class="math">m(A) = \max_{i,j} a_{i,j}</span>. <strong>Task:</strong> Find a valid <span class="math">(7,5)</span>-DTS with scope strictly less than the current best-known upper bound <span class="math">m(7,5) \le 112</span>.</p>
+        <p>All elements of <span class="math">D</span> must be distinct. The scope is <span class="math">m(A) = \max_{i,j} a_{i,j}</span>. <strong>Task:</strong> Find a valid <span class="math">(7,5)</span>-DTS attaining the proved minimum <span class="math">m(7,5) = 109</span>.</p>
         <details>
           <summary>Show expected output format</summary>
           <pre><code>def proposed_solution():

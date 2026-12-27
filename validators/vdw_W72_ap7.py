@@ -31,6 +31,8 @@ def validate(solution: Any) -> ValidationResult:
         ValidationResult with verification status and length metric
     """
     try:
+        if isinstance(solution, list):
+            solution = {"coloring": solution}
         if not isinstance(solution, dict):
             return failure("Invalid format: expected dict")
 
@@ -45,7 +47,7 @@ def validate(solution: Any) -> ValidationResult:
 
         # Validate entries are 0 or 1
         for i, c in enumerate(coloring):
-            if c not in (0, 1):
+            if type(c) is not int or c not in (0, 1):
                 return failure(f"coloring[{i}] = {c}, expected 0 or 1")
 
     except (ValueError, TypeError) as e:

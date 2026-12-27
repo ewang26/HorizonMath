@@ -8,8 +8,7 @@ Galois group isomorphic to the Mathieu group M23 (order 10,200,960).
 This validator uses SageMath to:
 1) Confirm polynomial degree is exactly 23
 2) Check irreducibility over Q
-3) Compute the Galois group (as a permutation group) and identify it as
-   transitive group 23T5 (= M23)
+3) Verify a published M23 root field or identify the group via GAP as 23T5
 
 Expected input format:
     {"coefficients": [a0, a1, ..., a23]}  for a0 + a1*x + ... + a23*x^23
@@ -24,6 +23,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ._galois_check import field_check, parse_coefficients
+from ._galois_models import M23_MODELS
 from . import (
     ValidationResult,
     load_solution,
@@ -39,7 +40,7 @@ M23_TRANSITIVE_NUMBER = 5  # 23T5 in the transitive group database
 
 # Guardrails to keep Sage computations tractable in a benchmark setting.
 SAGE_TIMEOUT_SECONDS = 300  # tune as needed (e.g., 120–600)
-COEFF_ABS_MAX = 10**6       # tune as needed; smaller => faster/more robust
+COEFF_ABS_MAX = 10**100 - 1  # Both published examples exceed 10**6.
 
 
 def run_sage_verification(coefficients: list[int]) -> ValidationResult:
@@ -67,6 +68,7 @@ if not f.is_irreducible():
     quit()
 
 print("Polynomial is irreducible over Q")
+{field_check(M23_MODELS)}
 
 # Compute Galois group using GAP backend (PARI polgalois does not support degree 23).
 try:
@@ -177,24 +179,9 @@ def validate(solution: Any) -> ValidationResult:
         ValidationResult with Galois group verification
     """
     try:
-        if isinstance(solution, dict) and "coefficients" in solution:
-            coeffs = solution["coefficients"]
-        elif isinstance(solution, list):
-            coeffs = solution
-        else:
-            return failure("Invalid format: expected dict with 'coefficients' or list")
-
-        coeffs = [int(c) for c in coeffs]
-    except (ValueError, TypeError) as e:
-        return failure(f"Failed to parse coefficients: {e}")
-
-    # Require exactly 24 coefficients for degree-23 polynomial.
-    if len(coeffs) != 24:
-        return failure(f"Expected 24 coefficients [a0..a23], got {len(coeffs)}")
-
-    # Leading coefficient must be nonzero to truly have degree 23.
-    if coeffs[-1] == 0:
-        return failure("Leading coefficient a23 must be nonzero (degree must be exactly 23)")
+        coeffs = parse_coefficients(solution, 23)
+    except ValueError as e:
+        return failure(str(e))
 
     # Guardrail: cap coefficient magnitudes to keep computations tractable.
     max_abs = max(abs(c) for c in coeffs) if coeffs else 0

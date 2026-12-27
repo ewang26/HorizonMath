@@ -13,7 +13,7 @@ Each defines a thin triangle R_delta(l_i) whose vertical cross-section at x is
 
 We score by Area(E) where E = union_i R_delta(l_i).
 
-The benchmark uses AlphaEvolve’s 2025 area of 0.1148103258186177.
+EinsteinArena #2816 (Witness, 2026) gives the benchmark below.
 Keich's Theorem 1 construction for N=2^n slopes, instantiated at n=7,
 gives intercepts via the formula
   b(l_k) = sum_{i=1}^{n} ((1-i)/n) * eps_i(k) * 2^{-i}
@@ -32,7 +32,7 @@ from . import ValidationResult, load_solution, output_result, success, failure
 
 N = 128
 DELTA = 1.0 / 128.0
-BASELINE = 0.1148103258186177  # AlphaEvolve (2025)
+BASELINE = 0.10673456419616238
 
 
 def _union_length(intervals: List[Tuple[Fraction, Fraction]]) -> Fraction:

@@ -3,7 +3,7 @@
 Validator for problem 048: Dense Lattice Packing in Dimension 12
 
 The sphere packing problem in ℝ¹² asks for the lattice with highest
-packing density. Current best: K₁₂ with density ≈ 0.0494.
+packing density. Current best: K₁₂ with density π⁶/19440 ≈ 0.049454176624244055.
 
 This validator:
 1. Verifies the basis matrix defines a valid lattice
@@ -21,7 +21,6 @@ Metric key: "packing_density" (maximize).
 
 import argparse
 import math
-from fractions import Fraction
 from typing import Any, Tuple
 
 import numpy as np
@@ -42,55 +41,19 @@ def sphere_volume(r: float, n: int) -> float:
     return (math.pi ** (n / 2.0)) * (r ** n) / math.gamma(n / 2.0 + 1.0)
 
 
-def _float_to_rational(x: float, max_denom: int = 10**9) -> Fraction:
-    """Convert a float to an exact Fraction with bounded denominator."""
-    return Fraction(x).limit_denominator(max_denom)
-
-
 def basis_to_integer_matrix(B: np.ndarray) -> Tuple[IntegerMatrix, float]:
-    """
-    Convert a floating-point basis matrix to an fpylll IntegerMatrix.
+    """Encode the same binary64 basis used for the covolume, up to scaling.
 
-    Strategy:
-    1. If all entries are already integers (within tolerance), use them directly.
-    2. Otherwise, convert entries to rationals, find the LCM of denominators,
-       and scale the entire basis to make it integral.
-
-    Returns:
-        (A, scale_factor) where A is the IntegerMatrix and scale_factor is the
-        multiplier applied (so the original lattice vector lengths are recovered
-        by dividing integer lattice vector lengths by scale_factor).
+    The denominators of finite binary floats are powers of two, so the
+    largest is already a common denominator. Approximating entries by
+    unrelated small fractions can overflow even on a Coxeter–Todd basis.
     """
     n = B.shape[0]
-
-    # Check if already integer
-    B_rounded = np.round(B)
-    if np.allclose(B, B_rounded, atol=1e-9):
-        A = IntegerMatrix(n, n)
-        for i in range(n):
-            for j in range(n):
-                A[i, j] = int(B_rounded[i, j])
-        return A, 1.0
-
-    # Convert to rationals and find LCM of all denominators
-    lcm_denom = 1
-    fracs = []
-    for i in range(n):
-        row = []
-        for j in range(n):
-            f = _float_to_rational(B[i, j])
-            row.append(f)
-            lcm_denom = math.lcm(lcm_denom, f.denominator)
-        fracs.append(row)
-
-    scale = lcm_denom
-
+    ratios = [float(x).as_integer_ratio() for x in B.flat]
+    scale = max(denominator for _, denominator in ratios)
     A = IntegerMatrix(n, n)
-    for i in range(n):
-        for j in range(n):
-            # fracs[i][j] * scale is guaranteed to be an integer
-            A[i, j] = int(fracs[i][j] * scale)
-
+    for index, (numerator, denominator) in enumerate(ratios):
+        A[index // n, index % n] = numerator * (scale // denominator)
     return A, float(scale)
 
 

@@ -75,6 +75,9 @@ def validate(solution: Any) -> ValidationResult:
             f"Points must be in [0,1]², found {out_of_bounds} out-of-bounds coordinates"
         )
 
+    # Preserve the boundary tolerance without scoring an enlarged square.
+    points = np.clip(points, 0.0, 1.0)
+
     # Compute minimum triangle area
     min_area = float('inf')
     min_triangle = (0, 1, 2)

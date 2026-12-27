@@ -8,8 +8,8 @@ in the plane (no three collinear), and edges are straight-line segments.
 Given a submitted point set for K_99, the validator counts crossings between pairs
 of non-adjacent edges in the straight-line drawing, and returns crossing_count.
 
-Baseline (published upper bound): 1,404,552 crossings for a rectilinear drawing of K_99.
-A valid submission "beats baseline" iff crossing_count < 1404552.
+Baseline (certified drawing): 1,404,342 crossings for a rectilinear drawing of K_99.
+A valid submission "beats baseline" iff crossing_count < 1404342.
 """
 
 import argparse
@@ -20,10 +20,9 @@ from typing import Any
 from . import ValidationResult, load_solution, output_result, success, failure
 
 
-MAX_N = 150          # keep O(n^4) tractable; unused if we force TARGET_N
 TARGET_N = 99        # this benchmark instance is for K_99
-BASELINE = 1404552   # published upper bound to beat
-COORD_BOUND = 1e9    # avoid overflow / numeric pathologies
+BASELINE = 1404342   # certified drawing to beat
+COORD_BOUND = 2**63 - 1  # bound the input only, compute with Python integers
 
 
 def _cross(o, a, b):
@@ -31,40 +30,37 @@ def _cross(o, a, b):
     return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
 
 
-def segments_cross(p1, p2, p3, p4):
-    """Check if open segment p1-p2 properly crosses open segment p3-p4."""
-    d1 = _cross(p3, p4, p1)
-    d2 = _cross(p3, p4, p2)
-    d3 = _cross(p1, p2, p3)
-    d4 = _cross(p1, p2, p4)
-
-    # Proper crossing test (strict orientation); excludes endpoint intersections.
-    return (
-        ((d1 > 0 and d2 < 0) or (d1 < 0 and d2 > 0)) and
-        ((d3 > 0 and d4 < 0) or (d3 < 0 and d4 > 0))
-    )
+def _integer_points(raw_points):
+    """Clear all dyadic denominators without rounding integers through float."""
+    ratios = []
+    scale = 1
+    for point in raw_points:
+        if not isinstance(point, (tuple, list)) or len(point) != 2:
+            raise ValueError("expected coordinate pairs")
+        pair = []
+        for value in point:
+            if type(value) not in (int, float) or not abs(value) <= COORD_BOUND:
+                raise ValueError(f"expected finite coordinates with magnitude at most {COORD_BOUND}")
+            num, den = value.as_integer_ratio()
+            scale = max(scale, den)  # all denominators are powers of two
+            pair.append((num, den))
+        ratios.append(pair)
+    return [tuple(num * (scale // den) for num, den in pair) for pair in ratios]
 
 
 def count_crossings(points):
-    """
-    Count the number of edge crossings in a straight-line drawing of K_n.
+    """Count convex quadruples for points in general position in O(n³).
 
-    For each 4-subset of vertices, checks the three possible disjoint edge pairings.
-    In a straight-line drawing with vertices in general position, at most one pairing
-    per 4-subset can cross.
+    A pair's line separates two of the remaining points in left*right ways.
+    Each convex quadruple contributes twice to this sum (its two diagonals)
+    and each nonconvex one three times (each line through the interior point).
+    Only convex quadruples contribute a crossing.
     """
     n = len(points)
-    crossings = 0
-
-    for a, b, c, d in combinations(range(n), 4):
-        pa, pb, pc, pd = points[a], points[b], points[c], points[d]
-        if segments_cross(pa, pb, pc, pd):
-            crossings += 1
-        elif segments_cross(pa, pc, pb, pd):
-            crossings += 1
-        elif segments_cross(pa, pd, pb, pc):
-            crossings += 1
-
+    crossings = 3 * math.comb(n, 4)
+    for a, b in combinations(points, 2):
+        left = sum(_cross(a, b, c) > 0 for c in points)
+        crossings -= left * (n - 2 - left)
     return crossings
 
 
@@ -89,7 +85,7 @@ def validate(solution: Any) -> ValidationResult:
             return failure("Invalid format: expected dict with 'drawings' key")
 
         drawings = solution.get("drawings", [])
-        if not drawings:
+        if not isinstance(drawings, list) or not drawings:
             return failure(
                 "Missing or empty 'drawings' list. Provide at least one drawing "
                 "as {'n': <int>, 'points': [[x1,y1], [x2,y2], ...]}."
@@ -103,31 +99,21 @@ def validate(solution: Any) -> ValidationResult:
 
     for idx, drawing in enumerate(drawings):
         try:
-            n = int(drawing["n"])
+            n = drawing["n"]
             raw_points = drawing["points"]
         except (KeyError, ValueError, TypeError) as e:
             return failure(f"Drawing {idx}: invalid format — {e}")
 
-        if n != TARGET_N:
+        if type(n) is not int or n != TARGET_N:
             return failure(f"Drawing {idx}: expected n={TARGET_N}, got n={n}")
 
-        if n > MAX_N:
-            return failure(f"Drawing {idx}: n={n} exceeds maximum {MAX_N}")
-
         try:
-            points = [(float(p[0]), float(p[1])) for p in raw_points]
+            points = _integer_points(raw_points)
         except (ValueError, TypeError, IndexError) as e:
             return failure(f"Drawing {idx}: invalid point coordinates — {e}")
 
         if len(points) != n:
             return failure(f"Drawing {idx}: expected {n} points, got {len(points)}")
-
-        # Reject NaN/Inf and pathological magnitudes (prevents trivial exploits)
-        for j, (x, y) in enumerate(points):
-            if not (math.isfinite(x) and math.isfinite(y)):
-                return failure(f"Drawing {idx}: point {j} has non-finite coordinate(s)")
-            if abs(x) > COORD_BOUND or abs(y) > COORD_BOUND:
-                return failure(f"Drawing {idx}: point {j} exceeds coordinate bound {COORD_BOUND:g}")
 
         # Check for duplicate points
         if len(set(points)) < n:

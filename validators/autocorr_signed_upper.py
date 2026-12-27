@@ -5,9 +5,9 @@ Validator for problem 040: Signed Autocorrelation Constant C' Upper Bound
 The signed autocorrelation constant C' is defined as:
     C' = inf_f max_t (f*f)(t) / (∫f)^2
 where f may be positive or negative (not restricted to be non-negative)
-and is supported on [-1/4, 1/4].
+and is supported on [-1/4, 1/4] with nonzero integral.
 
-The current benchmark upper bound is C' ≤ 1.4545548626983325.
+The one-sided benchmark target is 1.4483102067319116.
 
 The model provides a step function as a list of real values on N equal-width
 subintervals of [-1/4, 1/4]. The validator computes the autoconvolution ratio
@@ -27,8 +27,8 @@ from scipy.signal import fftconvolve
 from . import ValidationResult, load_solution, output_result, success, failure
 
 
-# Historical benchmark. Keep the best_known_upper output key for archived reports.
-BEST_KNOWN_UPPER = 1.4545548626983325
+# EinsteinArena #3948, one-sided maximum (2026).
+BEST_KNOWN_UPPER = 1.4483102067319116
 MIN_INTERVALS = 10
 MAX_INTERVALS = 1_000_000
 

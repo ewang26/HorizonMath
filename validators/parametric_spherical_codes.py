@@ -63,9 +63,12 @@ def validate_spherical_code(points: np.ndarray, n: int, d: int) -> tuple[bool, f
 
     # Check on unit sphere
     norms = np.linalg.norm(points, axis=1)
-    if not np.allclose(norms, 1.0, atol=TOLERANCE):
+    if not np.allclose(norms, 1.0, atol=TOLERANCE, rtol=0):
         worst = np.argmax(np.abs(norms - 1.0))
         return False, 0.0, f"Point {worst} has norm {norms[worst]:.12g}, expected 1.0"
+
+    # Use unit vectors in the chord-length identity even for rounded inputs.
+    points = points / norms[:, None]
 
     # Compute minimum pairwise distance using vectorized gram matrix
     # dist^2 = 2 - 2*dot(p_i, p_j) for unit vectors

@@ -5,7 +5,7 @@ Validator for problem 075: 2-Coloring of Kₙ Without Monochromatic K₅
 Find a 2-coloring of the edges of Kₙ (complete graph on n vertices)
 such that there is no monochromatic K₅ (clique of size 5).
 
-This is related to Ramsey numbers: R(5,5) = 43-48 (bounds).
+A coloring on n vertices gives R(5,5) >= n+1. The metric is n, not n+1.
 
 Expected input format:
     {
@@ -68,15 +68,14 @@ def validate(solution: Any) -> ValidationResult:
         if not isinstance(solution, dict):
             return failure("Invalid format: expected dict")
 
-        n = int(solution.get('n', 0))
-        if n < CLIQUE_SIZE:
-            return success(
-                f"K_{n} trivially has no K_{CLIQUE_SIZE}",
-                num_vertices=n
-            )
+        n = solution.get('n')
+        if type(n) is not int or n < 1:
+            return failure("Expected a positive integer vertex count")
+        if n >= 46:  # Angeltveit and McKay (2024), arXiv:2409.15709
+            return failure("R(5,5) <= 46, so such a coloring cannot exist")
 
         if 'coloring' in solution:
-            coloring = np.array(solution['coloring'], dtype=int)
+            coloring = np.asarray(solution['coloring'])
             if coloring.shape != (n, n):
                 return failure(f"Coloring matrix must be {n}x{n}")
 

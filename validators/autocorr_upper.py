@@ -6,7 +6,7 @@ The autocorrelation constant C is defined as:
     C = inf_f max_t (f*f)(t) / (∫f)^2
 where f is non-negative and supported on [-1/4, 1/4].
 
-Current benchmark bounds: 1.28 ≤ C ≤ 1.5028503020710076.
+Current benchmark bounds: 1.38 ≤ C ≤ 1.502640212416471052.
 
 The model provides a step function as a list of non-negative values on
 N equal-width subintervals of [-1/4, 1/4]. The validator computes the
@@ -26,9 +26,9 @@ from scipy.signal import fftconvolve
 from . import ValidationResult, load_solution, output_result, success, failure
 
 
-# Historical benchmark. Keep the best_known_upper output key for archived reports.
-BEST_KNOWN_UPPER = 1.5028503020710076
-LOWER_BOUND = 1.28
+# Gebendorfer, witness K (2026).
+BEST_KNOWN_UPPER = 1.502640212416471052
+LOWER_BOUND = 1.38  # Akhtyamov, teorth 1a [Akh2026c]
 MIN_INTERVALS = 100
 MAX_INTERVALS = 1_000_000
 

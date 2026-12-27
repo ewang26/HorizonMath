@@ -70,25 +70,35 @@ def test_merit_reference_is_a_tie():
 @pytest.mark.parametrize("problem, original, newer", [
     ("kissing_number_dim11", 593, 604),
     ("elliptic_curve_rank_30", 29, 32),
-    ("ramsey_asymptotic", 3.7992, 3.69507),
     ("keich_thin_triangles_128", 0.1148103258186177, 0.10673456419616238),
-    ("autocorr_upper", 1.5028503020710076, 1.5026681854204647),
+    ("autocorr_upper", 1.5028503020710076, 1.502640212416471052),
     ("autocorr_signed_upper", 1.4545548626983325, 1.4483102067319116),
 ])
-def test_later_reference_is_independent_of_the_benchmark(problem, original, newer):
-    key = BASELINES[problem]["baseline"]["metric_key"]
+def test_updated_target_controls_the_score(problem, original, newer):
+    entry = BASELINES[problem]
+    key = entry["baseline"]["metric_key"]
+    assert float(entry["previous_baseline"]["value"]) == original
+    assert "later_reference" not in entry
 
     def score(value):
-        return compare_against_baseline(problem, {key: value}, BASELINES).to_dict()
+        return compare_against_baseline(problem, {key: value}, BASELINES).result
 
-    assert score(original)["result"] == "matches_baseline"
-    assert score(original)["later_reference"]["result"] == "below_baseline"
-    assert score(newer)["result"] == "beats_baseline"
-    assert score(newer)["later_reference"]["result"] == "matches_baseline"
-    assert score(newer)["later_reference"]["value"] == newer
-    assert score(newer)["later_reference"]["url"].startswith("https://")
-    step = 1 if newer > original else -0.000001
-    assert score(newer + step)["later_reference"]["result"] == "beats_baseline"
+    assert score(original) == "below_baseline"
+    assert score(newer) == "matches_baseline"
+    assert score(newer + (1 if newer > original else -0.000001)) == "beats_baseline"
+
+
+def test_ramsey_reports_independent_theorem_separately():
+    def score(value):
+        return compare_against_baseline(
+            "ramsey_asymptotic", {"growth_base_c": value}, BASELINES
+        ).to_dict()
+
+    assert score(3.7992)["result"] == "matches_baseline"
+    assert score(3.7)["result"] == "beats_baseline"
+    assert score(3.7)["later_reference"]["result"] == "below_baseline"
+    assert score(3.41783)["later_reference"]["result"] == "matches_baseline"
+    assert score(3.4)["later_reference"]["result"] == "beats_baseline"
 
 
 @pytest.mark.parametrize("problem", ["general_diff_basis_algo", "parametric_spherical_codes"])
@@ -146,13 +156,14 @@ def test_validator_thresholds_match_the_pinned_benchmarks():
     assert autocorr_signed_upper.validate([1] * 10).valid
 
 
-def test_aggregate_scores_use_the_fixed_target_and_reject_stale_metrics():
+def test_aggregate_scores_use_the_current_target_and_reject_stale_metrics():
     from aggregate_results import compute_summary as aggregate
     from evaluate_responses import compute_summary
 
     examples = [
         ("kissing_number_dim11", {"num_points": 604}),
         ("elliptic_curve_rank_30", {"rank": 30}),
+        ("elliptic_curve_rank_30", {"rank": 33}),
         ("kakeya_finite_field", {"density": 0.424}),
         ("merit_factor_6_5", {"merit_factor": merit.THRESHOLD}),
     ]
@@ -162,5 +173,61 @@ def test_aggregate_scores_use_the_fixed_target_and_reject_stale_metrics():
         for problem, metrics in examples
     ]
     for summary in (aggregate(rows), compute_summary(rows, {}, 0)):
-        assert summary["passed"] == 2
+        assert summary["passed"] == 1
         assert summary["benchmark_results"]["invalid_metric"] == 1
+
+
+def test_every_scored_problem_has_a_numeric_target_and_strict_direction():
+    from baseline_comparator import parse_baseline_value
+    from dataset import load_dataset
+
+    for problem in load_dataset("extended"):
+        if problem["evaluation_mode"] != "benchmark_best_known":
+            continue
+        pid = problem["id"]
+        target = BASELINES[pid]["baseline"]
+        value = parse_baseline_value(target["value"])
+        assert value is not None and target["metric_key"], pid
+        assert target["direction"] in {"minimize", "maximize"}, pid
+        if "baseline_value" in problem:
+            assert parse_baseline_value(problem["baseline_value"]) == value
+        key = target["metric_key"]
+        verdict = compare_against_baseline(pid, {key: value}, BASELINES)
+        assert verdict.result == "matches_baseline", pid
+
+
+def test_known_constructions_are_calibration_tasks():
+    from dataset import load_dataset
+
+    rows = {p["id"]: p for p in load_dataset("original")}
+    for pid in ("hadamard_668", "hadamard_716", "inverse_galois_suzuki",
+                "inverse_galois_m23", "sum_three_cubes_primitive_192", "dts_7_5_min_scope"):
+        assert rows[pid]["evaluation_mode"] == "new_construction"
+        assert rows[pid]["solvability"] == 0
+        assert BASELINES[pid]["baseline"]["value"] == (109 if pid == "dts_7_5_min_scope" else "exists")
+
+
+def test_difference_triangle_minimum_is_attainable_but_larger_scopes_fail():
+    from validators.dts_7_5_min_scope import validate
+
+    # Pau Garcia-Milà, https://doi.org/10.5281/zenodo.25249402, 109-732.json.
+    # CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), reformatted.
+    rows = [
+        [0, 1, 25, 64, 83, 99], [0, 6, 34, 79, 90, 100],
+        [0, 8, 26, 76, 88, 103], [0, 5, 46, 49, 97, 106],
+        [0, 2, 40, 71, 93, 107], [0, 4, 33, 65, 85, 108],
+        [0, 7, 37, 54, 96, 109],
+    ]
+    result = validate({"n": 7, "k": 5, "rows": rows})
+    assert result.valid and result.metrics == {"scope": 109}
+    stretched = [[2 * x for x in row] for row in rows]
+    assert not validate({"n": 7, "k": 5, "rows": stretched}).valid
+    assert not validate({"n": 7.1, "k": 5, "rows": rows}).valid
+    rows[0][1] = 1.5
+    assert not validate({"n": 7, "k": 5, "rows": rows}).valid
+
+
+def test_difference_basis_reference_uses_exact_ratio():
+    pid = "diff_basis_upper"
+    assert compare_against_baseline(pid, {"ratio": 360**2 / 49109}, BASELINES).result == "matches_baseline"
+    assert compare_against_baseline(pid, {"ratio": 2.6390}, BASELINES).result == "beats_baseline"

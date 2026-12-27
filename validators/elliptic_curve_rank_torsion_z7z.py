@@ -25,6 +25,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ._rank import RANK_CHECK, rational_vector
 from . import (
     ValidationResult,
     load_solution,
@@ -44,12 +45,13 @@ def run_sage_verification(curve_coeffs: list, torsion_point: list, inf_points: l
 
     sage_code = f'''
 from sage.all import *
+{RANK_CHECK}
 
 curve_coeffs = {curve_coeffs}
 torsion_pt = {torsion_point}
 inf_points_data = {inf_points}
 
-E = EllipticCurve(curve_coeffs)
+E = EllipticCurve([QQ(c) for c in curve_coeffs])
 print(f"Curve: {{E}}")
 
 if E.discriminant() == 0:
@@ -60,11 +62,6 @@ if E.discriminant() == 0:
 # Verify torsion point
 try:
     tx, ty = torsion_pt
-    for label, v in [("x", tx), ("y", ty)]:
-        if not isinstance(v, (int, str)):
-            print("RESULT: FAIL")
-            print(f"MESSAGE: Torsion point {{label}}-coordinate must be an integer or ratio string 'p/q', got {{type(v).__name__}}")
-            exit(0)
     T = E(QQ(tx), QQ(ty))
     t_order = T.order()
     print(f"Torsion point order: {{t_order}}")
@@ -91,11 +88,6 @@ if torsion_structure != ({TORSION_ORDER},):
 # Verify infinite order points
 valid_points = []
 for i, (px, py) in enumerate(inf_points_data):
-    for label, v in [("x", px), ("y", py)]:
-        if not isinstance(v, (int, str)):
-            print("RESULT: FAIL")
-            print(f"MESSAGE: Point {{i}} {{label}}-coordinate must be an integer or ratio string 'p/q', got {{type(v).__name__}}")
-            exit(0)
     try:
         P = E(QQ(px), QQ(py))
         if P.order() != Infinity:
@@ -118,13 +110,12 @@ if len(valid_points) == 0:
 
 # Check independence
 try:
-    saturated, _, _ = E.saturation(valid_points)
-    independent_count = len(saturated)
+    rank = independent_count(E, valid_points)
 
-    print(f"Independent points: {{independent_count}}")
+    print(f"Independent points: {{rank}}")
     print("RESULT: SUCCESS")
-    print(f"MESSAGE: Valid curve with torsion Z/{TORSION_ORDER}Z and {{independent_count}} independent points")
-    print(f"RANK: {{independent_count}}")
+    print(f"MESSAGE: Valid curve with torsion Z/{TORSION_ORDER}Z and {{rank}} independent points")
+    print(f"RANK: {{rank}}")
 
 except Exception as e:
     print("RESULT: ERROR")
@@ -185,14 +176,11 @@ def validate(solution: Any) -> ValidationResult:
         if not isinstance(solution, dict):
             return failure("Invalid format: expected dict")
 
-        curve_coeffs = solution['curve']
-        torsion_point = solution['torsion_point']
-        inf_points = solution.get('infinite_order_points', [])
+        curve_coeffs = rational_vector(solution['curve'], 5)
+        torsion_point = rational_vector(solution['torsion_point'], 2)
+        inf_points = [rational_vector(P, 2) for P in solution.get('infinite_order_points', [])]
 
-        if len(curve_coeffs) != 5:
-            return failure(f"Curve needs 5 coefficients, got {len(curve_coeffs)}")
-
-    except (KeyError, TypeError) as e:
+    except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
         return failure(f"Failed to parse solution: {e}")
 
     return run_sage_verification(curve_coeffs, torsion_point, inf_points)

@@ -73,6 +73,10 @@ def validate(solution: Any) -> ValidationResult:
             off_sphere_count=int(np.sum(off_sphere))
         )
 
+    # Score on the unit sphere. A radial error within tolerance can otherwise
+    # increase the reported angle by more than the comparison tolerance.
+    points /= norms[:, None]
+
     # Compute minimum pairwise distance
     min_dist = float('inf')
     min_pair = (0, 0)

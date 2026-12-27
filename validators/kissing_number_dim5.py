@@ -5,7 +5,7 @@ Validator for problem 049: Kissing Number in Dimension 5
 The kissing number τ₅ is the maximum number of non-overlapping unit spheres
 that can touch a central unit sphere in 5 dimensions.
 
-Known bounds: 40 ≤ τ₅ ≤ 44
+Benchmark target: more than 40 points.
 
 A valid kissing configuration is a set of unit vectors in R⁵ (contact points
 on the central sphere) such that the dot product between any two distinct

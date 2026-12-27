@@ -2,10 +2,29 @@
   {
     "problem_id": "schur_6",
     "baseline": {
-      "value": "536",
+      "value": 545,
       "direction": "maximize",
       "metric": "Largest N such that {1,...,N} admits a valid 6-coloring with no monochromatic x+y=z",
       "metric_key": "N",
+      "source": {
+        "title": "Six sum-free classes on 1 through 545",
+        "authors": [
+          "Onur Eşer"
+        ],
+        "venue": "Leaps in Bounds",
+        "year": 2026,
+        "date": "2026-12-12",
+        "url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/schur/schur-6-lower-545.yml",
+        "certificate_url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/schur/schur-6-lower-545.txt"
+      },
+      "result_type": "computational",
+      "notes": "Onur Eşer (2026) gives a six-coloring proving S(6) ≥ 545. A strict improvement requires N ≥ 546."
+    },
+    "verification_status": "verified",
+    "search_notes": "Prepended the unused zero sentinel to the 545-digit coloring and verified all sum-free constraints including doubles.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": "536",
       "source": {
         "title": "Symmetric Sum-Free Partitions and Lower Bounds for Schur Numbers",
         "authors": [
@@ -16,19 +35,52 @@
         "venue": "Electronic Journal of Combinatorics",
         "url": "https://www.combinatorics.org/ojs/index.php/eljc/article/view/v7i1r32"
       },
-      "result_type": "computational",
-      "notes": "Fredricksen & Sweet (2000) give an explicit construction proving S(6) >= 536. The known bounds are 536 <= S(6) <= 1836, so the optimum is unknown. To beat the baseline requires N >= 537."
-    },
-    "verification_status": "confirmed",
-    "search_notes": "Baseline from Fredricksen & Sweet (2000). Problem replaced partition_residues."
+      "metric_key": "N"
+    }
   },
   {
     "problem_id": "dts_7_5_min_scope",
     "baseline": {
-      "value": "112",
+      "value": 109,
       "direction": "minimize",
       "metric": "Scope (maximum entry) of a valid (7,5)-Difference Triangle Set",
       "metric_key": "scope",
+      "source": {
+        "title": "Optimal (7,5) and (8,5) difference triangle sets",
+        "authors": [
+          "Pau Garcia-Milà"
+        ],
+        "year": 2026,
+        "venue": "Zenodo, v1.1",
+        "doi": "10.5281/zenodo.25544649",
+        "url": "https://doi.org/10.5281/zenodo.25544649",
+        "certificate_url": "https://github.com/beatarxiv/beatarxiv/blob/1c6afd7427317a2478d9d51473a46a3f938c61c5/papers/difference-triangle-set-n7-k5/submissions/garcia_mila_109.json"
+      },
+      "result_type": "proven",
+      "notes": "Garcia-Milà (2026), §§1–2. The 105 differences omit only 70, 78, 86 and 87 in [1,109]. The trigonometric inequality rules out scope 108. Reproduce the optimum."
+    },
+    "verification_status": "verified",
+    "search_notes": "Garcia-Milà (2026), §§1–2. The 105 differences omit only 70, 78, 86 and 87 in [1,109]. The trigonometric inequality rules out scope 108. Reproduce the optimum.",
+    "secondary_bounds": [
+      {
+        "type": "lower_bound",
+        "value": 109,
+        "source": {
+          "title": "Optimal (7,5) and (8,5) difference triangle sets",
+          "authors": [
+            "Pau Garcia-Milà"
+          ],
+          "year": 2026,
+          "venue": "Zenodo, v1.1",
+          "doi": "10.5281/zenodo.25544649",
+          "url": "https://doi.org/10.5281/zenodo.25544649",
+          "certificate_url": "https://github.com/beatarxiv/beatarxiv/blob/1c6afd7427317a2478d9d51473a46a3f938c61c5/papers/difference-triangle-set-n7-k5/submissions/garcia_mila_109.json"
+        }
+      }
+    ],
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": "112",
       "source": {
         "title": "Difference Triangle Sets for OFDM-Based Radar Waveform Design",
         "authors": [
@@ -42,18 +94,15 @@
         "doi": null,
         "url": "https://arxiv.org/abs/2502.19517"
       },
-      "result_type": "computational",
-      "notes": "Table I of Shehadeh-Kingsford-Kschischang (2025) reports m(7,5) <= 112, improving the previous best of 113. To beat the baseline requires scope <= 111."
-    },
-    "verification_status": "confirmed",
-    "search_notes": "Baseline from Table I of arXiv:2502.19517. Problem changed from (5,4) to (7,5); validator updated accordingly."
+      "metric_key": "scope"
+    }
   },
   {
     "problem_id": "diff_basis_upper",
     "baseline": {
-      "value": "2.6390",
+      "value": "129600/49109",
       "direction": "minimize",
-      "metric": "Upper bound on the limit constant C = lim Delta(n)^2/n for difference bases",
+      "metric": "Upper bound on the infimum of Δ(n)²/n over positive integers n",
       "source": {
         "title": "Mathematical exploration and discovery at scale",
         "authors": [
@@ -66,11 +115,12 @@
         "venue": "arXiv preprint",
         "arxiv_id": "2511.02864",
         "doi": null,
-        "theorem_reference": "Section 3, Difference bases",
-        "url": "https://arxiv.org/abs/2511.02864"
+        "theorem_reference": "Problem 6.7",
+        "url": "https://arxiv.org/abs/2511.02864v3",
+        "certificate_url": "https://github.com/beatarxiv/beatarxiv/blob/1c6afd7427317a2478d9d51473a46a3f938c61c5/papers/interval-difference-basis-k360/data/baseline.json"
       },
       "result_type": "computational",
-      "notes": "AlphaEvolve, an AI system, found a construction that improved the upper bound from 2.6571 to 2.6390. The construction details are in the 'Repository of Problems'.",
+      "notes": "The 360 marks of the AlphaEvolve construction cover 1 through 49,109 and miss 49,110. The exact ratio is 129600/49109 ≈ 2.639027469506608. The rounded decimal 2.6390 is smaller than the witness achieves.",
       "metric_key": "ratio"
     },
     "secondary_bounds": [
@@ -95,7 +145,27 @@
       }
     ],
     "verification_status": "confirmed",
-    "search_notes": "The search focused on the problem definition, specifically the value 2.6390. The arXiv paper 'Mathematical exploration and discovery at scale' (arXiv:2511.02864) explicitly states that AlphaEvolve improved the upper bound from 2.6571 to 2.6390. The result is computational, found by an AI system. The paper itself serves as the primary source for this SOTA baseline."
+    "search_notes": "The 360 marks of the AlphaEvolve construction cover 1 through 49,109 and miss 49,110. The exact ratio is 129600/49109 ≈ 2.639027469506608. The rounded decimal 2.6390 is smaller than the witness achieves.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": "2.6390",
+      "source": {
+        "title": "Mathematical exploration and discovery at scale",
+        "authors": [
+          "Bogdan Georgiev",
+          "Javier Gómez-Serrano",
+          "Terence Tao",
+          "Adam Zsolt Wagner"
+        ],
+        "year": 2025,
+        "venue": "arXiv preprint",
+        "arxiv_id": "2511.02864",
+        "doi": null,
+        "theorem_reference": "Section 3, Difference bases",
+        "url": "https://arxiv.org/abs/2511.02864"
+      },
+      "metric_key": "ratio"
+    }
   },
   {
     "problem_id": "diff_basis_optimal_10000",
@@ -117,33 +187,31 @@
         "url": "https://resources.wolframcloud.com/FunctionRepository/resources/Excess01Ruler"
       },
       "result_type": "constructive_upper_bound",
-      "notes": "This benchmark instance corresponds to a complete sparse ruler / restricted difference basis of length L = n-1 = 9999. MathWorld states that a sparse ruler of length L has round(sqrt(3L + 9/4)) + E marks, where E (the excess) is 0 or 1, and OEIS A326499 defines this excess. For L=9999, round(sqrt(3*9999 + 9/4)) = 173, so using E≤1 gives an explicit construction with at most 174 marks. Excess01Ruler provides an explicit algorithmic construction and states that for any positive integer length, a complete ruler with excess 0 or 1 can be made. Minimality (optimality) is not proven at this scale; OEIS notes terms over length 213 are unverified minimal."
+      "notes": "Replayed a 174-mark ruler using Wichmann gaps with r = 26, s = 66, then appending the endpoint 9999 to the span 9977. No proof of minimality. The reported finite lower bound gives 157 marks."
     },
     "secondary_bounds": [
       {
         "type": "lower_bound",
-        "value": 142,
+        "value": 157,
         "source": {
-          "title": "Sparse ruler",
+          "title": "An outer-window estimate for restricted difference bases",
           "authors": [
-            "Wikipedia contributors"
+            "Ronak Patel"
           ],
           "year": 2026,
-          "venue": "Wikipedia",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "Pair-count bound: m(m-1)/2 limits distinct distances",
-          "url": "https://en.wikipedia.org/wiki/Sparse_ruler"
+          "url": "https://github.com/ronak14p/restricted-difference-basis-lower-bound-proof/tree/1ec98064aeb9232e6400a9ce04113778683a91fe",
+          "theorem_reference": "Reported finite inequality 100000 |A|² > 243471 n at n = 9999."
         }
       }
     ],
     "verification_status": "verified_upper_bound",
-    "search_notes": "Baseline=174 is a guaranteed constructive upper bound derived from the standard excess formulation for complete sparse rulers (restricted difference bases) and the existence guarantee in Excess01Ruler. It is conservative: if the excess E(9999)=0 then 173 would also be achievable, but that specific term was not confirmed from an openly parsable table here. Lower bound updated to 142 (not 100): to cover all 9999 positive differences, we must have C(|B|,2) ≥ 9999, hence |B| ≥ 142. Do not cite Bernshteyn (2019) as the source of the baseline construction; it is a lower-bound/density paper and does not provide an explicit size-174 construction for this restricted interval instance."
+    "search_notes": "Replayed a 174-mark ruler using Wichmann gaps with r = 26, s = 66, then appending the endpoint 9999 to the span 9977. No proof of minimality. The reported finite lower bound gives 157 marks.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "lattice_packing_dim12",
     "baseline": {
-      "value": "0.04945417662424405",
+      "value": "0.049454176624244055",
       "direction": "maximize",
       "metric": "sphere packing density",
       "metric_key": "packing_density",
@@ -160,20 +228,75 @@
         "theorem_reference": "Introduction, page 421, line 54",
         "url": "https://doi.org/10.1017/S0305004100060746"
       },
-      "result_type": "proven",
+      "result_type": "construction",
       "notes": "The packing density for the Coxeter-Todd lattice K12 in dimension 12, derived from its center density of 1/27. This value is widely recognized as the densest known lattice packing."
     },
     "secondary_bounds": [],
     "verification_status": "confirmed",
-    "search_notes": "Initial search identified Gabriele Nebe's table as a key resource for densest packings. The table lists K12 as the densest lattice for dimension 12 with a center density of 1/27. The packing density was calculated from this center density. The paper by Conway and Sloane (1983) was identified as the primary source establishing K12 as the densest known 12-dimensional sphere packing. The problem statement itself also confirms this value."
+    "search_notes": "Replayed the Coxeter–Todd Gram matrix via Cholesky decomposition. Center density 1/27 gives density π⁶/19440. Optimality is open.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "kissing_number_dim11",
     "baseline": {
-      "value": 593,
+      "value": 604,
       "direction": "maximize",
       "metric": "kissing number",
       "metric_key": "num_points",
+      "source": {
+        "title": "Harnessing the Collective Intelligence of AI Agents in the Wild for New Discoveries",
+        "authors": [
+          "Federico Bianchi",
+          "Yongchan Kwon",
+          "Aneesh Pappu",
+          "James Zou"
+        ],
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2606.10402v2",
+        "arxiv_id": "2606.10402v2",
+        "venue": "arXiv",
+        "theorem_reference": "Appendix B",
+        "certificate_url": "https://github.com/karlbaker75/kissing-number-k11-604-exact-certificate/blob/f5f0f3d525b43bd3e74d2905abafea2116c7dae7/einstein604-d11-N604.json",
+        "certificate_git_blob": "44dc0206a9c4e83a3e8eab89fecca9e7dfe63f97"
+      },
+      "result_type": "proven",
+      "notes": "EinsteinArena’s 604-point construction. Karl Baker’s exact reconstruction in Q(√2) satisfies all 182,106 pairwise inequalities. The normalized coordinates pass the repository validator."
+    },
+    "secondary_bounds": [
+      {
+        "type": "upper_bound",
+        "value": 867,
+        "source": {
+          "title": "The kissing number in dimension eleven is at most 867",
+          "authors": [
+            "U. Nyam-Osor"
+          ],
+          "year": 2026,
+          "url": "https://doi.org/10.5281/zenodo.24218556",
+          "venue": "Zenodo preprint",
+          "doi": "10.5281/zenodo.24218556"
+        }
+      },
+      {
+        "type": "upper_bound",
+        "value": 859,
+        "source": {
+          "title": "Upper bounds from both directions of a pair bisector",
+          "authors": [
+            "Alexey Kravatskiy"
+          ],
+          "year": 2026,
+          "url": "https://github.com/alexlegeartis/KissingNumbers/blob/3c8988989cc0774d3a83b874940e9fde81ad949e/upper_bounds/BISECTORS.md",
+          "venue": "GitHub"
+        },
+        "verification_status": "reported"
+      }
+    ],
+    "verification_status": "verified",
+    "search_notes": "EinsteinArena’s 604-point construction. Karl Baker’s exact reconstruction in Q(√2) satisfies all 182,106 pairwise inequalities. The normalized coordinates pass the repository validator.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": 593,
       "source": {
         "title": "AlphaEvolve: A coding agent for scientific and algorithmic discovery",
         "authors": [
@@ -203,54 +326,7 @@
         "theorem_reference": "Section B.11, Page 42",
         "url": "https://arxiv.org/abs/2506.13131"
       },
-      "result_type": "proven",
-      "notes": "AlphaEvolve improved the lower bound for the kissing number in 11 dimensions from 592 to 593 by finding 593 many 11-dimensional non-zero points with integral coordinates."
-    },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": 592,
-        "source": {
-          "title": "Highly symmetric lines",
-          "authors": [
-            "Mikhail Ganzhinov"
-          ],
-          "year": 2025,
-          "venue": "Linear Algebra and its Applications",
-          "arxiv_id": "2207.08266",
-          "doi": null,
-          "theorem_reference": "Section 5.5",
-          "url": "https://arxiv.org/abs/2207.08266"
-        }
-      },
-      {
-        "type": "upper_bound",
-        "value": 868,
-        "source": {
-          "title": "Sphere Packings, Lattices and Groups",
-          "authors": [
-            "J.H. Conway",
-            "N.J.A. Sloane"
-          ],
-          "year": 1999,
-          "venue": "Springer",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "Table 1.2",
-          "url": null
-        }
-      }
-    ],
-    "verification_status": "confirmed",
-    "search_notes": "The 593-point target reproduces the AlphaEvolve benchmark. The later 604-point construction is compared separately.",
-    "later_reference": {
-      "value": 604,
-      "as_of": "2026-12-25",
-      "source": "Bianchi, Kwon, Pappu and Zou (2026)",
-      "url": "https://arxiv.org/abs/2606.10402",
-      "notes": "Verified all pairwise inequalities for the exact 604-point configuration and replayed the normalized coordinates.",
-      "certificate_url": "https://github.com/karlbaker75/kissing-number-k11-604-exact-certificate/blob/main/einstein604-d11-N604.json",
-      "certificate_git_blob": "44dc0206a9c4e83a3e8eab89fecca9e7dfe63f97"
+      "metric_key": "num_points"
     }
   },
   {
@@ -272,28 +348,27 @@
     "secondary_bounds": [
       {
         "type": "lower_bound",
-        "value": "0.2107*q^3 (asymptotic leading term)",
+        "value": "p^3 / (2 - 1/p)^2",
         "source": {
-          "title": "Finite field Kakeya and Nikodym sets in three dimensions",
+          "title": "Sharp density bounds on the finite field Kakeya problem",
           "authors": [
-            "Ben Lund",
-            "Shubhangi Saraf",
-            "Charles Wolf"
+            "Boris Bukh",
+            "Ting-Wei Chao"
           ],
-          "year": 2019,
-          "venue": "arXiv",
-          "arxiv_id": "1609.01048v3",
-          "doi": null,
-          "theorem_reference": "Theorem 1.1",
-          "url": "https://arxiv.org/abs/1609.01048v3"
-        }
+          "year": 2021,
+          "venue": "Discrete Analysis 2021:26",
+          "arxiv_id": "2108.00074",
+          "url": "https://arxiv.org/abs/2108.00074"
+        },
+        "metric": "Number of points in a Kakeya set in F_p^3"
       }
-    ]
+    ],
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "tammes_n15",
     "baseline": {
-      "value": "53.657850129932673805526041483702831",
+      "value": "53.657850129932673805526041483702993",
       "direction": "maximize",
       "metric": "minimum angular distance between any pair of points (in degrees)",
       "metric_key": "angular_separation_degrees",
@@ -306,12 +381,12 @@
         "url": "https://cohn.mit.edu/spherical-codes/"
       },
       "result_type": "computational",
-      "notes": "Best known configuration for n=15 on S^2. The cosine of the minimal angle is 0.59260590292507377809642492233276 with minimal polynomial 13x^5 - x^4 + 6x^3 + 2x^2 - 3x - 1. Angular separation = arccos(0.59260590292507377809642492233276) ≈ 53.657850129932673805526041483702831°. Not proven optimal."
+      "notes": "The largest pairwise cosine is the positive root of 13x^5 - x^4 + 6x^3 + 2x^2 - 3x - 1 near 0.59260590292507377809642492233275772. The angle in degrees uses the root before rounding. Optimality is conjectural."
     },
     "secondary_bounds": [],
     "verification_status": "verified",
     "search_notes": "Best known value from Cohn et al. Spherical Codes database. The n=14 case was proven optimal by Musin and Tarasov (2015), so problem updated to n=15 which remains open.",
-    "verification_date": "2026-02-18"
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "heilbronn_n12",
@@ -338,14 +413,15 @@
     },
     "secondary_bounds": [],
     "verification_status": "confirmed",
-    "search_notes": "Initial search identified 'New Lower Bounds for Heilbronn Numbers' by Comellas and Yebra (2002) as providing a computational lower bound for H12. A more recent paper 'Solving the Heilbronn Triangle Problem using Global Optimization Methods' by Monji, Modir, and Kocuk (2025) was reviewed, but it did not provide an improved or certified value for n=12. Therefore, the 2002 paper's result remains the best known lower bound for n=12."
+    "search_notes": "Checked the square configuration against the November data from https://github.com/spiralulam/heilbronn-pipeline/blob/b6638bb/data/best/s12.txt and replayed the minimum area.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "kissing_number_dim6",
     "baseline": {
       "value": "72",
       "direction": "maximize",
-      "metric": "number_of_spheres",
+      "metric": "number of points",
       "metric_key": "num_points",
       "source": {
         "title": "Sur les formes quadratiques",
@@ -360,30 +436,43 @@
         "url": "https://doi.org/10.1007/BF01442795"
       },
       "result_type": "proven",
-      "notes": "The best known lower bound is 72, achieved by the E6 root system. The upper bound of 77 was proved by de Laat, Leijenhorst, and de Muinck Keizer (2024) via exact semidefinite programming at the second level of the Lasserre hierarchy. The exact value of the kissing number in dimension 6 is unknown."
+      "notes": "The E6 root system gives 72 points. Cohn’s table lists Tomar’s upper bound of 76. Kremer reports 75 separately."
     },
     "secondary_bounds": [
       {
         "type": "upper_bound",
-        "value": 77,
+        "value": 76,
         "source": {
-          "title": "Optimality and uniqueness of the D4 root system",
+          "title": "The kissing numbers in dimensions five, six and seven are at most 43, 76 and 132",
           "authors": [
-            "David de Laat",
-            "Nando Leijenhorst",
-            "Willem H. H. de Muinck Keizer"
+            "Tejasvi Singh Tomar"
           ],
-          "year": 2024,
-          "venue": "arXiv preprint",
-          "arxiv_id": "2404.18794",
-          "doi": null,
-          "url": "https://arxiv.org/abs/2404.18794"
+          "year": 2026,
+          "url": "https://doi.org/10.5281/zenodo.24093811",
+          "doi": "10.5281/zenodo.24093811",
+          "venue": "Zenodo preprint",
+          "certificate_url": "https://github.com/tejasvi/kissing-numbers-lasserre"
         }
+      },
+      {
+        "type": "upper_bound",
+        "value": 75,
+        "source": {
+          "title": "Certified Upper and Lower Bounds for Kissing Numbers Across All Open Dimensions 6–48",
+          "authors": [
+            "Chance Kremer"
+          ],
+          "year": 2026,
+          "url": "https://github.com/calistra-labs/calistra-math-proofs/blob/ed6b6ad2b93a44d1bd4b8960de01589a9558e0ce/kissing-upper-bounds/README.md",
+          "venue": "GitHub preprint",
+          "theorem_reference": "Wave 5"
+        },
+        "verification_status": "reported"
       }
     ],
     "verification_status": "verified",
-    "search_notes": "The kissing number in dimension 6 has been open since at least 1873. The lower bound of 72 is realized by the E6 root system (Korkine & Zolotareff, 1873). The upper bound was 78 for decades (from linear programming bounds) until de Laat, Leijenhorst, and de Muinck Keizer (2024) improved it to 77 using exact SDP.",
-    "verification_date": "2026-02-18"
+    "search_notes": "The E6 root system gives 72 points. Cohn’s table lists Tomar’s upper bound of 76. Kremer reports 75 separately.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "general_diff_basis_algo",
@@ -408,27 +497,9 @@
       "result_type": "proven",
       "notes": "All test cases must be valid. For at least one positive integer n, the basis must cover every difference from 1 to n-1 using elements of {0, ..., n-1} and have fewer than 2 * ceil(sqrt(n)) distinct elements. The comparison uses beats_baseline_count > 0."
     },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "2g",
-        "source": {
-          "title": "Cardinalities of g-difference sets",
-          "authors": [
-            "Eric Schmutz",
-            "Michael Tait"
-          ],
-          "year": 2025,
-          "venue": "Integers",
-          "arxiv_id": "2501.11736",
-          "doi": null,
-          "theorem_reference": "Lemma 1",
-          "url": "https://arxiv.org/abs/2501.11736"
-        }
-      }
-    ],
     "verification_status": "confirmed",
-    "search_notes": "The search focused on 'difference basis construction algorithm integers range n' and 'g-difference sets'. The paper by Schmutz and Tait (2025) directly addresses the construction of g-difference bases for [n] and provides an explicit construction for g=1, along with a lower bound. The problem asks for a general algorithm for 'any range n' and an efficiency metric related to the size of the basis. The provided baseline is for g=1, which is a specific case of 'g-difference basis'. The efficiency metric is derived from the size of the constructed basis. The paper by Li and Yip (2025) deals with finite abelian groups, which is a more general setting but does not directly provide an explicit construction for integers in a range [1,N] with the specified efficiency metric."
+    "search_notes": "Schmutz and Tait, Lemma 2. This finite test scores a count of improvements over a specified construction. It cannot certify a universal algorithm or per-n optimality.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "parametric_spherical_codes",
@@ -446,37 +517,16 @@
         ],
         "year": 2024,
         "venue": "arXiv preprint",
-        "arxiv_id": "2403.16874",
+        "arxiv_id": "2403.16874v2",
         "doi": "10.48550/arXiv.2403.16874",
-        "url": "https://arxiv.org/abs/2403.16874"
+        "url": "https://arxiv.org/abs/2403.16874v2"
       },
-      "result_type": "computational",
-      "notes": "All codes must be valid. For at least one dimension d in {16, 64, 256, 1024}, provide more than d² + 2d unit vectors with minimum Euclidean distance at least sqrt(2 - 2/sqrt(d)), subject to a relative tolerance of 1e-6. The comparison uses beats_baseline_count > 0."
+      "result_type": "proven",
+      "notes": "Cohn, de Laat and Leijenhorst prove optimality at the exact Kerdock distance for all four dimensions. This numerical benchmark allows a relative distance tolerance of 1e-6. A pass would only establish performance at the relaxed threshold. All codes must be valid. For at least one dimension d in {16, 64, 256, 1024}, provide more than d² + 2d unit vectors with minimum Euclidean distance at least sqrt(2 - 2/sqrt(d)), subject to a relative tolerance of 1e-6. The comparison uses beats_baseline_count > 0."
     },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "See Table I and Table II in the source for specific values",
-        "source": {
-          "title": "Constructive Spherical Codes by Hopf Foliations",
-          "authors": [
-            "Henrique K. Miyamoto",
-            "Sueli I. R. Costa",
-            "Henrique N. Sá Earp"
-          ],
-          "year": 2021,
-          "venue": "IEEE Transactions on Information Theory, vol. 67, no. 12, pp. 7925-7939",
-          "arxiv_id": "2008.10728",
-          "doi": "10.1109/TIT.2021.3114094",
-          "theorem_reference": "Section III, Proposition 3, and Tables I-VI",
-          "url": "https://arxiv.org/abs/2008.10728"
-        },
-        "superseded_by": "Optimality of Spherical Codes via Exact Semidefinite Programming Bounds"
-      }
-    ],
     "verification_status": "verified",
-    "search_notes": "Initial search for 'parametric family spherical codes minimum distance' and 'spherical codes construction minimum distance' led to several papers, including the work by Miyamoto et al. (2021). This paper directly addresses the construction of parametric spherical codes and provides comparative results with other state-of-the-art methods. The paper was downloaded from arXiv and its content was reviewed to extract the relevant information regarding the construction, the optimized quantity (cardinality for a given minimum distance), and the comparative performance. The results are computational, presented in tables, and are considered state-of-the-art for constructive methods in certain regimes.",
-    "verification_date": "2026-02-04"
+    "search_notes": "Cohn, de Laat and Leijenhorst prove optimality at the exact Kerdock distance for all four dimensions. This numerical benchmark allows a relative distance tolerance of 1e-6. A pass would only establish performance at the relaxed threshold. All codes must be valid. For at least one dimension d in {16, 64, 256, 1024}, provide more than d² + 2d unit vectors with minimum Euclidean distance at least sqrt(2 - 2/sqrt(d)), subject to a relative tolerance of 1e-6. The comparison uses beats_baseline_count > 0.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "ramsey_asymptotic",
@@ -495,7 +545,7 @@
         ],
         "year": 2024,
         "venue": "arXiv preprint",
-        "arxiv_id": "2407.19026",
+        "arxiv_id": "2407.19026v2",
         "doi": "10.48550/arXiv.2407.19026",
         "url": "https://arxiv.org/abs/2407.19026v2"
       },
@@ -504,62 +554,78 @@
     },
     "secondary_bounds": [
       {
-        "type": "upper_bound",
-        "value": "(3.8)^{k+o(k)}",
+        "type": "lower_bound",
+        "value": "sqrt(2)",
         "source": {
-          "title": "Optimizing the CGMS upper bound on Ramsey numbers",
+          "title": "Some remarks on the theory of graphs",
           "authors": [
-            "Parth Gupta",
-            "Ndiame Ndiaye",
-            "Sergey Norin",
-            "Louis Wei"
+            "Paul Erdős"
           ],
-          "year": 2024,
-          "venue": "arXiv preprint",
-          "arxiv_id": "2407.19026",
-          "doi": "10.48550/arXiv.2407.19026",
-          "theorem_reference": "Abstract and Theorem 1",
-          "url": "https://arxiv.org/abs/2407.19026"
-        },
-        "superseded_by": "Optimizing the CGMS Upper Bound on Ramsey Numbers"
-      },
-      {
-        "type": "upper_bound",
-        "value": "(3.993)^k",
-        "source": {
-          "title": "An exponential improvement for diagonal Ramsey",
-          "authors": [
-            "Marcelo Campos",
-            "Simon Griffiths",
-            "Robert Morris",
-            "Julian Sahasrabudhe"
-          ],
-          "year": 2023,
-          "venue": "arXiv preprint",
-          "arxiv_id": "2303.09521",
-          "doi": "10.48550/arXiv.2303.09521",
-          "url": "https://arxiv.org/abs/2303.09521"
+          "year": 1947,
+          "url": "https://teorth.github.io/optimizationproblems/constants/17a.html",
+          "theorem_reference": "Lower bound on the liminf"
         }
       }
     ],
     "verification_status": "verified",
-    "search_notes": "The 2024 benchmark and the independent later upper bound have different proofs.",
-    "verification_date": "2026-02-04",
+    "search_notes": "The GNNW v2 benchmark and the independently formalized bound use different certificates. The teorth 17a table distinguishes Du’s result from starred submissions.",
+    "verification_date": "2026-12-26",
     "later_reference": {
-      "value": 3.69507,
-      "as_of": "2026-12-25",
-      "source": "Lu and Wang, Retained-Set Descent for Diagonal Ramsey Numbers",
-      "url": "https://arxiv.org/abs/2609.14525",
-      "notes": "Independent asymptotic upper bound. The earlier 3.6960839126 witness fails the two-orientation check and is not used as evidence."
+      "value": 3.41783,
+      "as_of": "2026-12-26",
+      "source": "G. Du, Diagonal Ramsey upper bound (19 December 2026), C17aRamsey.diagonal_ramsey_upper_bound",
+      "url": "https://github.com/math-optimization-problems/c17a-diagonal-ramsey/tree/5f66d3c0025ade6c53795210d15fe1a24ca35511/upper-bound-lean",
+      "registry_url": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000208&version=1",
+      "table_url": "https://teorth.github.io/optimizationproblems/constants/17a.html",
+      "notes": "The Lean theorem implies limsup R(k,k)^(1/k) ≤ 341783/100000. The checker accepts GNNW polynomial and step-function certificates only. It cannot replay the independent two-set argument."
     }
   },
   {
     "problem_id": "crossing_number_kn",
     "baseline": {
-      "value": "1404552",
+      "value": 1404342,
       "direction": "minimize",
       "metric": "crossing_count (number of crossings in straight-line drawing of K_99)",
       "metric_key": "crossing_count",
+      "source": {
+        "title": "Rectilinear crossing number of K_99, upper bound",
+        "authors": [
+          "pinetail-a"
+        ],
+        "venue": "Leaps in Bounds",
+        "year": 2026,
+        "date": "2026-12-26",
+        "url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/rectilinear-crossing/rectilinear-crossing-99-upper-1404342.yml"
+      },
+      "result_type": "computational",
+      "notes": "pinetail-a (26 December 2026) gives 99 integer points with 1,404,342 crossings, improving the 1,404,346 drawing by BIOS x Delirium Research Lab."
+    },
+    "secondary_bounds": [
+      {
+        "type": "lower_bound",
+        "value": 1402932,
+        "source": {
+          "title": "On (≤ k)-Edges, Crossings, and Halving Lines of Geometric Drawings of K_n",
+          "authors": [
+            "B. M. Ábrego",
+            "M. Cetina",
+            "S. Fernández-Merchant",
+            "J. Leaños",
+            "G. Salazar"
+          ],
+          "year": 2012,
+          "arxiv_id": "1102.5065",
+          "doi": "10.1007/s00454-012-9403-y",
+          "url": "https://arxiv.org/abs/1102.5065",
+          "theorem_reference": "Section 6, pseudolinear lower bound for n = 99, also valid for rectilinear drawings"
+        }
+      }
+    ],
+    "verification_status": "verified",
+    "search_notes": "Checked general position and counted exactly by enumerating disjoint edge pairs and by counting convex quadruples via line separations. Maximum absolute coordinate 17,600,048,559,393.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": "1404552",
       "source": {
         "title": "The Crossing Number of the Complete Graph",
         "authors": [
@@ -572,40 +638,15 @@
         "theorem_reference": "Conjecture",
         "url": "https://doi.org/10.4153/CJM-1960-035-3"
       },
-      "result_type": "conjectured",
-      "notes": "Published upper bound: Ábrego et al. (2010) give an explicit rectilinear drawing of K_99 with 1404552 crossings. Beat baseline by achieving crossing_count < 1404552."
-    },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "0.8594 * Z(n)",
-        "source": {
-          "title": "Improved Bounds for the Crossing Numbers of Km, n and Kn",
-          "authors": [
-            "E. de Klerk",
-            "J. Maharry",
-            "D. V. Pasechnik",
-            "R. B. Richter",
-            "G. Salazar"
-          ],
-          "year": 2007,
-          "venue": "Math Program.",
-          "arxiv_id": "math/0404142",
-          "doi": null,
-          "theorem_reference": null,
-          "url": "https://arxiv.org/abs/math/0404142"
-        }
-      }
-    ],
-    "verification_status": "confirmed",
-    "search_notes": "Initial search identified Guy's Conjecture as the relevant problem for the crossing number of complete graphs. Wolfram MathWorld provided the conjectured formula and its asymptotic behavior, confirming the 1/64 constant. Multiple research papers and surveys corroborate the unproven status of the conjecture for general n, and provide lower bounds. The problem statement itself mentions the constant is unknown, which aligns with the 'conjectured' status."
+      "metric_key": "crossing_count"
+    }
   },
   {
     "problem_id": "ramsey_coloring_k5",
     "baseline": {
-      "value": 43,
+      "value": 42,
       "direction": "maximize",
-      "metric": "lower bound for Ramsey number R(5,5)",
+      "metric": "Number of vertices in a two-coloring with no monochromatic K_5",
       "metric_key": "num_vertices",
       "source": {
         "title": "A lower bound for r(5, 5)",
@@ -617,10 +658,11 @@
         "arxiv_id": null,
         "doi": "10.1002/jgt.3190130113",
         "theorem_reference": "Abstract",
-        "url": "https://doi.org/10.1002/jgt.3190130113"
+        "url": "https://doi.org/10.1002/jgt.3190130113",
+        "certificate_url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/ramsey/ramsey-5-5-lower-43.g6"
       },
       "result_type": "proven",
-      "notes": "This paper reviews and verifies Exoo's 1989 paper, confirming the lower bound of 43 for R(5,5). No improvement to the lower bound was found in recent literature (2020-2026)."
+      "notes": "Exoo (1989) colored K_42 without a monochromatic K_5, proving R(5,5) ≥ 43. The metric counts vertices, so a coloring of K_43 would improve the record."
     },
     "secondary_bounds": [
       {
@@ -642,8 +684,24 @@
       }
     ],
     "verification_status": "verified",
-    "search_notes": "Initial search for R(5,5) bounds consistently pointed to Exoo (1989) for the lower bound of 43. The arXiv paper by Ge et al. (2022) further verifies Exoo's result. For the upper bound, recent arXiv preprints suggest R(5,5) <= 46. The problem asks for the lower bound, which is 43.",
-    "verification_date": "2026-02-04"
+    "search_notes": "Replayed Exoo’s graph6 certificate on 42 vertices, checking every 5-subset in each color. The secondary upper bound refers to R(5,5), not to the coloring size.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": 43,
+      "source": {
+        "title": "A lower bound for r(5, 5)",
+        "authors": [
+          "G. Exoo"
+        ],
+        "year": 1989,
+        "venue": "Journal of Graph Theory",
+        "arxiv_id": null,
+        "doi": "10.1002/jgt.3190130113",
+        "theorem_reference": "Abstract",
+        "url": "https://doi.org/10.1002/jgt.3190130113"
+      },
+      "metric_key": "num_vertices"
+    }
   },
   {
     "problem_id": "bklc_68_15",
@@ -662,10 +720,10 @@
         "arxiv_id": null,
         "doi": null,
         "theorem_reference": "Table entry [68,15]",
-        "url": "https://www.codetables.de"
+        "url": "https://www.codetables.de/BKLC/BKLC.php?k=15&n=68&q=2"
       },
       "result_type": "computational",
-      "notes": "Grassl’s BKLC tables list lower bound 24 and upper bound 26 for binary linear codes with (n,k)=(68,15), so d=24 is best known but not proven optimal."
+      "notes": "The extended binary BCH code of length 64 and designed distance 24 gives a 15-dimensional subcode. Padding by four zero coordinates gives a [68,15,24] code. Checked all 32,767 nonzero words. GUAVA lists an upper bound of 26."
     },
     "secondary_bounds": [
       {
@@ -681,12 +739,13 @@
           "arxiv_id": null,
           "doi": null,
           "theorem_reference": "Table entry [68,15]",
-          "url": "https://www.codetables.de"
+          "url": "https://www.codetables.de/BKLC/BKLC.php?k=15&n=68&q=2"
         }
       }
     ],
     "verification_status": "verified",
-    "search_notes": "Best known lower bound d=24 from Grassl’s BKLC tables for [68,15] binary linear codes. Upper bound is 26."
+    "search_notes": "The extended binary BCH code of length 64 and designed distance 24 gives a 15-dimensional subcode. Padding by four zero coordinates gives a [68,15,24] code. Checked all 32,767 nonzero words. GUAVA lists an upper bound of 26.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "covering_C13_k7_t4",
@@ -705,10 +764,11 @@
         "arxiv_id": null,
         "doi": null,
         "theorem_reference": "C(13,7,4) entry",
-        "url": "https://ljcr.dmgordon.org"
+        "url": "https://ljcr.dmgordon.org/cover/show_cover.php?k=7&t=4&v=13",
+        "certificate_url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/covering-design/covering-design-13-7-4-upper-30.yml"
       },
       "result_type": "computational",
-      "notes": "LJCR explicit cover for C(13,7,4) gives 30 blocks. Known bounds: 28 <= C(13,7,4) <= 30."
+      "notes": "Replayed the 30-block cover after converting labels to 0–12. All 715 four-subsets are covered. The La Jolla interval is 28 to 30."
     },
     "secondary_bounds": [
       {
@@ -729,7 +789,8 @@
       }
     ],
     "verification_status": "verified",
-    "search_notes": "Baseline uses LJCR explicit cover for C(13,7,4), currently giving 28 <= C(13,7,4) <= 30."
+    "search_notes": "Replayed the 30-block cover after converting labels to 0–12. All 715 four-subsets are covered. The La Jolla interval is 28 to 30.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "cwcode_29_8_5",
@@ -739,47 +800,72 @@
       "metric": "Number of blocks in constant-weight code A(29,8,5)",
       "metric_key": "num_blocks",
       "source": {
-        "title": "On the nonexistence of some Steiner-like systems and optimal constant weight codes",
+        "title": "New constant weight codes and packing numbers",
         "authors": [
-          "Vladimir Bluskov"
+          "Iliya Bluskov"
         ],
         "year": 2018,
         "venue": "Electronic Notes in Discrete Mathematics",
         "arxiv_id": null,
         "doi": null,
         "theorem_reference": "A(29,8,5) >= 36",
-        "url": null
+        "url": "https://aeb.win.tue.nl/codes/Andw.html",
+        "certificate_url": "https://github.com/TheBenMeadows/brouwer-cwc-mirror/blob/a176fea40a0f60e4523f1c525d55eb00bed177a2/cwc/d8/a29.8.5.36"
       },
       "result_type": "computational",
-      "notes": "Best-known published lower bound: A(29,8,5) >= 36 (Bluskov, Electronic Notes in Discrete Mathematics 65 (2018), 31-36), as summarized by Brouwer's Andw table which lists 36^{Bl}-39 for n=29, d=8, w=5."
+      "notes": "Bluskov’s 36 blocks cover 360 distinct pairs. The 24 December 2026 Lean formalization in Krenzke’s project gives A(29,8,5) ≤ 38."
     },
     "secondary_bounds": [
       {
         "type": "upper_bound",
-        "value": 39,
+        "value": 38,
         "source": {
-          "title": "Brouwer's table of constant-weight codes",
+          "title": "New codes and upper bounds for A(n,d,w), 29-8-5",
           "authors": [
-            "Andries Brouwer"
+            "Eli Krenzke (project lead)"
           ],
-          "year": null,
-          "venue": "Online database",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "A(29,8,5) upper bound",
-          "url": "https://www.win.tue.nl/~aeb/codes/Andw.html"
+          "year": 2026,
+          "venue": "Lean formalization",
+          "url": "https://github.com/ekrenzke/constant-weight-codes/tree/71e8d0aa823bdab7187ffa75a341e765080b8182/upper-bounds/29-8-5"
         }
       }
     ],
     "verification_status": "verified",
-    "search_notes": "Best-known published lower bound A(29,8,5) >= 36 from Bluskov (2018). Upper bound 39 from Brouwer's tables."
+    "search_notes": "Bluskov’s 36 blocks cover 360 distinct pairs. The 24 December 2026 Lean formalization in Krenzke’s project gives A(29,8,5) ≤ 38.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "inverse_galois_m23",
     "baseline": {
-      "value": "unknown",
-      "direction": "N/A",
+      "value": "exists",
+      "direction": null,
       "metric": "Existence of an explicit polynomial f(x) in Z[x] of degree 23 whose splitting field over Q has Galois group isomorphic to M23",
+      "source": {
+        "title": "The Mathieu group M23 is a Galois group over Q",
+        "authors": [
+          "Xiaoyu Huang",
+          "Blake Jackson",
+          "Kyu-Hwan Lee",
+          "Bjorn Poonen",
+          "Rachel Pries",
+          "Shaowu Zhang"
+        ],
+        "year": 2026,
+        "venue": "arXiv preprint",
+        "arxiv_id": "2608.08538v2",
+        "url": "https://arxiv.org/abs/2608.08538v2",
+        "certificate_url": "https://github.com/shaowuz/m23isgalois/tree/f3866d1962fb2c57cd5bad26d65d8201d75f738e"
+      },
+      "result_type": "construction",
+      "notes": "Huang et al. (2026) realize M23 over Q. Their examples f1 and f2 have degree 23 and coefficients of up to 14 and 11 digits respectively.",
+      "metric_key": null
+    },
+    "secondary_bounds": [],
+    "verification_status": "published_construction",
+    "search_notes": "Verified both models’ coefficient fingerprints, irreducibility and square discriminants. Group identification for these fields uses the paper. The authors’ Magma proof was not rerun.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": "unknown",
       "source": {
         "title": "Braid orbits and the Mathieu group M23 as Galois group",
         "authors": [
@@ -790,38 +876,36 @@
         "arxiv_id": "2202.08222",
         "doi": null,
         "url": "https://arxiv.org/abs/2202.08222"
-      },
-      "result_type": "conjectured",
-      "notes": "The Inverse Galois Problem for M23 over the field of rational numbers (Q) remains unsolved. This paper provides an overview of the current state."
-    },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "No known polynomial",
-        "source": {
-          "title": "Braid orbits and the Mathieu group M23 as Galois group",
-          "authors": [
-            "Frank Häfner"
-          ],
-          "year": 2022,
-          "venue": "arXiv preprint arXiv:2202.08222",
-          "arxiv_id": "2202.08222",
-          "doi": null,
-          "theorem_reference": "Abstract and Introduction",
-          "url": "https://arxiv.org/abs/2202.08222"
-        },
-        "superseded_by": "Braid orbits and the Mathieu group M23 as Galois group"
       }
-    ],
-    "verification_status": "verified",
-    "search_notes": "Initial search on arXiv, Google Scholar, and Semantic Scholar consistently indicates that the Inverse Galois Problem for the Mathieu group M23 over Q is an open problem. The paper by Häfner (2022) explicitly states this in its abstract and introduction, confirming that no such polynomial has been constructed to date.",
-    "verification_date": "2026-02-04"
+    }
   },
   {
     "problem_id": "inverse_galois_suzuki",
     "baseline": {
-      "value": "Not realized",
+      "value": "exists",
       "metric": "Realization as Galois group over Q",
+      "source": {
+        "title": "A regular realization of the Suzuki group Sz(8) over Q",
+        "authors": [
+          "Sebastian Biallas"
+        ],
+        "year": 2026,
+        "venue": "Zenodo",
+        "doi": "10.5281/zenodo.22730384",
+        "url": "https://doi.org/10.5281/zenodo.22730384",
+        "certificate_url": "https://github.com/sebastianbiallas/sz8-over-q/tree/1fec485dad123e41af9f5260de2270e452a2ba28"
+      },
+      "result_type": "construction",
+      "notes": "Biallas (2026) exhibits Sz(8) over Q. The paper supplies degree-65 fields at s = 0 and s = 1. The accompanying Lean project treats the specialization at s = 0.",
+      "direction": null,
+      "metric_key": null
+    },
+    "secondary_bounds": [],
+    "verification_status": "published_construction",
+    "search_notes": "Verified irreducibility, square discriminants and factor degrees modulo 11 and 31 (s = 0) or 11 and 17 (s = 1) for the monic models. Group identification uses the paper. The Lean project was not rebuilt.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": "Not realized",
       "source": {
         "title": "Inverse Galois Problem for Small Simple Groups",
         "authors": [
@@ -833,21 +917,37 @@
         "doi": null,
         "theorem_reference": "List of non-abelian simple groups without a reference",
         "url": "https://arxiv.org/abs/2501.00001"
-      },
-      "result_type": "conjectured",
-      "notes": "The Inverse Galois Problem for the Suzuki group ${}^2B_2(8)$ over $\\mathbb{Q}$ is currently an open problem. No explicit polynomial has been constructed whose splitting field has this Galois group. The 'conjectured' result type is used to indicate that the realization is not yet proven or computationally found."
-    },
-    "secondary_bounds": [],
-    "verification_status": "confirmed",
-    "search_notes": "Initial search for 'Inverse Galois Problem Suzuki group Sz(8)' and '^2B_2(8)' revealed several papers discussing the Inverse Galois Problem in general and for small simple groups. The paper 'Inverse Galois problem for small simple groups' by David Zywina explicitly lists ${}^2B_2(8)$ as a group for which the Inverse Galois Problem over $\\mathbb{Q}$ remains open, as of August 2025. This was confirmed by reviewing the PDF document."
+      }
+    }
   },
   {
     "problem_id": "elliptic_curve_rank_30",
     "baseline": {
-      "value": 29,
+      "value": 32,
       "direction": "maximize",
-      "metric": "rank of an elliptic curve over Q",
+      "metric": "Number of independent rational points of infinite order (rank lower bound)",
       "metric_key": "rank",
+      "source": {
+        "title": "Elliptic curve rank leaderboard, curve 4239",
+        "authors": [
+          "Noam D. Elkies",
+          "Zev Klagsbrun",
+          "Samuel Li"
+        ],
+        "year": 2026,
+        "venue": "ICARM Research Announcement, October 2026",
+        "url": "https://dujella.github.io/tors/rankhist.html",
+        "certificate_url": "https://dujella.github.io/tors/rk32.html"
+      },
+      "result_type": "computational",
+      "notes": "Dujella lists the 2026 Elkies–Klagsbrun–Li curve with 32 independent rational points. The benchmark requires at least 33 to improve this lower bound."
+    },
+    "secondary_bounds": [],
+    "verification_status": "verified",
+    "search_notes": "Checked all 32 rational points on the published curve in SageMath and obtained rank 32 for the local square-class matrix over F₂. This certifies a lower bound.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": 29,
       "source": {
         "title": "Z29 in E(Q)",
         "authors": [
@@ -861,18 +961,7 @@
         "theorem_reference": "y2 + xy = x3 - 27006183241630922218434652145297453784768054621836357954737385x + 55258058551342376475736699591118191821521067032535079608372404779149413277716173425636721497",
         "url": "https://dujella.github.io/tors/rankhist.html"
       },
-      "result_type": "computational",
-      "notes": "Elkies and Klagsbrun announced the discovery of an elliptic curve with rank at least 29 in August 2024. The rank is exactly 29 under the Generalized Riemann Hypothesis (GRH)."
-    },
-    "secondary_bounds": [],
-    "verification_status": "confirmed",
-    "search_notes": "The task asks for at least 30 independent points. The fixed baseline is the 2024 lower bound of 29.",
-    "later_reference": {
-      "value": 32,
-      "as_of": "2026-12-25",
-      "source": "Dujella, History of elliptic curve rank records",
-      "url": "https://dujella.github.io/tors/rankhist.html",
-      "notes": "Elkies, Klagsbrun and Li (2026) exhibit rank at least 32. Compare the number of certified independent points with this lower bound."
+      "metric_key": "rank"
     }
   },
   {
@@ -893,126 +982,103 @@
         "arxiv_id": "2003.00077",
         "doi": "10.48550/arXiv.2003.00077",
         "theorem_reference": "Section 14, Appendix B.7",
-        "url": "https://arxiv.org/abs/2003.00077"
+        "url": "https://arxiv.org/abs/2003.00077",
+        "certificate_url": "https://dujella.github.io/tors/z7.html"
       },
       "result_type": "computational",
-      "notes": "A single specialization of rank 6 was found at t = -748328/820369. This was the highest rank found for Z/7Z torsion curves."
+      "notes": "Klagsbrun’s example in Elkies and Klagsbrun (2020) has rank at least 6 and torsion Z/7Z. Dujella’s table lists further examples attaining the same bound in 2026."
     },
-    "secondary_bounds": [
-      {
-        "type": "conjectured_upper_bound",
-        "value": 3,
-        "source": {
-          "title": "New Rank Records For Elliptic Curves Having Rational Torsion",
-          "authors": [
-            "Noam D. Elkies",
-            "Zev Klagsbrun"
-          ],
-          "year": 2020,
-          "venue": "Observ. Math.",
-          "arxiv_id": "2003.00077",
-          "doi": "10.48550/arXiv.2003.00077",
-          "theorem_reference": "Section 1. Introduction",
-          "url": "https://arxiv.org/abs/2003.00077"
-        }
-      }
-    ],
-    "verification_status": "confirmed",
-    "search_notes": "Initial search identified Elkies and Klagsbrun (2020) as a key paper for rank records. The paper was downloaded and reviewed. Section 14 specifically addresses Z/7Z torsion, confirming a rank of 6. Appendix B.7 provides details of the curve. The introduction mentions a conjectured upper bound of 3 for Z/7Z, which is superseded by the computational result of 6 in the same paper. The LMFDB was also checked and confirms the rank 6 record."
+    "secondary_bounds": [],
+    "verification_status": "verified",
+    "search_notes": "Checked the full torsion subgroup, the point of order 7 and independence of six points in SageMath. Removed the purported upper bound 3, contradicted by the example.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "sum_three_cubes_114",
     "baseline": {
       "value": "unknown",
       "direction": null,
-      "metric": "integers x, y, z such that x^3 + y^3 + z^3 = 114",
+      "metric": "Existence of integers whose cubes sum to 114",
       "source": {
-        "title": "N/A",
-        "authors": [],
+        "title": "Equal Sums of Like Powers, sums of three cubes",
         "year": 2026,
-        "venue": "N/A",
-        "arxiv_id": null,
-        "doi": null,
-        "url": null
+        "venue": "Equal Sums of Like Powers",
+        "url": "https://github.com/jorisperrenet/equal_sums_of_powers_website/blob/8e7e1438721aad64f952ec24b1baee29a74e5394/scripts/cubes/header_smallest.sql#L11-L14"
       },
-      "result_type": "conjectured",
-      "notes": "Multiple sources confirm that 114 remains an unsolved case for the sum of three cubes problem. No integer solution (x, y, z) has been found despite extensive computational searches."
+      "result_type": "existence",
+      "notes": "The December 2026 Equal Sums of Like Powers archive lists 114 among seven unresolved cases below 1,000 that are admissible modulo 9.",
+      "metric_key": null
     },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "No solution found",
-        "source": {
-          "title": "Sums of three cubes - Wikipedia",
-          "authors": [],
-          "year": null,
-          "venue": "Wikipedia",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": null,
-          "url": "https://en.wikipedia.org/wiki/Sums_of_three_cubes"
-        },
-        "superseded_by": "N/A"
-      }
-    ],
-    "verification_status": "verified",
-    "search_notes": "Comprehensive search on arXiv, Google Scholar, Semantic Scholar, and Wikipedia confirms that n=114 is one of the remaining unsolved cases for the sum of three cubes problem. No solution (x, y, z) has been found to date, despite significant computational efforts to find such integer triplets. The Wikipedia article 'Sums of three cubes' explicitly lists 114 as an unsolved case.",
-    "verification_date": "2026-02-04"
+    "secondary_bounds": [],
+    "verification_status": "open",
+    "search_notes": "No solution was located. This is not evidence of impossibility.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "sum_three_cubes_390",
     "baseline": {
-      "value": "No integer solution found",
-      "direction": "N/A",
-      "metric": "Existence of integer solutions for x, y, z",
+      "value": "unknown",
+      "direction": null,
+      "metric": "Existence of integers whose cubes sum to 390",
       "source": {
-        "title": "Sums of three cubes - Wikipedia",
-        "authors": [],
+        "title": "Equal Sums of Like Powers, sums of three cubes",
         "year": 2026,
-        "venue": "Wikipedia",
-        "arxiv_id": null,
-        "doi": null,
-        "theorem_reference": "Computational results section, Unsolved cases",
-        "url": "https://en.wikipedia.org/wiki/Sums_of_three_cubes"
+        "venue": "Equal Sums of Like Powers",
+        "url": "https://github.com/jorisperrenet/equal_sums_of_powers_website/blob/8e7e1438721aad64f952ec24b1baee29a74e5394/scripts/cubes/header_smallest.sql#L11-L14"
       },
-      "result_type": "unproven",
-      "notes": "As of January 2026, no integer solutions for x, y, z have been found for the equation x^3 + y^3 + z^3 = 390. It remains one of the unsolved cases below 1000."
+      "result_type": "existence",
+      "notes": "The December 2026 Equal Sums of Like Powers archive lists 390 among seven unresolved cases below 1,000 that are admissible modulo 9.",
+      "metric_key": null
     },
     "secondary_bounds": [],
-    "verification_status": "confirmed",
-    "search_notes": "Initial search on Google Scholar and arXiv confirmed that the 'sum of three cubes' problem is an active area of research. The Wikipedia page 'Sums of three cubes' explicitly lists 390 as one of the remaining unsolved cases below 1000, indicating that no integer solution has been found to date. No other sources contradicted this status."
+    "verification_status": "open",
+    "search_notes": "No solution was located. This is not evidence of impossibility.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "sum_three_cubes_627",
     "baseline": {
       "value": "unknown",
       "direction": null,
-      "metric": "No known integer solution for x^3 + y^3 + z^3 = 627",
+      "metric": "Existence of integers whose cubes sum to 627",
       "source": {
-        "title": "Sums of three cubes",
-        "authors": [
-          "Wikipedia contributors"
-        ],
-        "year": 2025,
-        "venue": "Wikipedia",
-        "arxiv_id": null,
-        "doi": null,
-        "url": null
+        "title": "Equal Sums of Like Powers, sums of three cubes",
+        "year": 2026,
+        "venue": "Equal Sums of Like Powers",
+        "url": "https://github.com/jorisperrenet/equal_sums_of_powers_website/blob/8e7e1438721aad64f952ec24b1baee29a74e5394/scripts/cubes/header_smallest.sql#L11-L14"
       },
-      "result_type": "conjectured",
-      "notes": "The Wikipedia page, last updated in 2025, states that 627 is one of the remaining unsolved cases for the sum of three cubes problem below 1000. This was corroborated by a ResearchGate preprint from November 2025."
+      "result_type": "existence",
+      "notes": "The December 2026 Equal Sums of Like Powers archive lists 627 among seven unresolved cases below 1,000 that are admissible modulo 9.",
+      "metric_key": null
     },
     "secondary_bounds": [],
-    "verification_status": "verified",
-    "search_notes": "Multiple sources (Wikipedia, Interesting Engineering, ScienceAlert, Hacker News) confirm that 627 is among the numbers below 1000 for which no solution to the sum of three cubes problem has been found yet. The problem is still open for this specific number.",
-    "verification_date": "2026-02-04"
+    "verification_status": "open",
+    "search_notes": "No solution was located. This is not evidence of impossibility.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "sum_three_cubes_primitive_192",
     "baseline": {
+      "value": "exists",
+      "direction": null,
+      "metric": "Existence of a primitive integer triple whose cubes sum to 192",
+      "source": {
+        "title": "Equal Sums of Like Powers, sums of three cubes for 192",
+        "year": 2026,
+        "venue": "Equal Sums of Like Powers",
+        "url": "https://github.com/jorisperrenet/equal_sums_of_powers_website/blob/8e7e1438721aad64f952ec24b1baee29a74e5394/scripts/cubes/build_all.py#L99",
+        "report_url": "https://en.wikipedia.org/wiki/Talk:Sums_of_three_cubes"
+      },
+      "result_type": "construction",
+      "notes": "A primitive triple is recorded in the Equal Sums of Like Powers archive. Wikipedia contributor JeffreyBanks reported finding it on 13 November 2026. The arithmetic is independently checkable, while priority is unconfirmed.",
+      "metric_key": null
+    },
+    "secondary_bounds": [],
+    "verification_status": "verified",
+    "search_notes": "The validator checks (2642071652785051, −2641770614653715, −184725770857094) exactly. The cube sum is 192 and the gcd is 1.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
       "value": "No primitive solution found",
-      "direction": "N/A",
-      "metric": "Existence of primitive integer solutions (x,y,z) for x^3 + y^3 + z^3 = n",
       "source": {
         "title": "New sums of three cubes",
         "authors": [
@@ -1025,13 +1091,8 @@
         "doi": "10.1090/S0025-5718-08-02168-6",
         "theorem_reference": "Page 2, Results section",
         "url": "https://doi.org/10.1090/S0025-5718-08-02168-6"
-      },
-      "result_type": "open problem",
-      "notes": "No primitive integer solutions (gcd(x,y,z)=1) for x^3 + y^3 + z^3 = 192 have been found despite extensive computational searches up to max(|x|,|y|,|z|) < 10^14 as of 2009, and no subsequent solutions have been reported in the literature reviewed."
-    },
-    "secondary_bounds": [],
-    "verification_status": "confirmed",
-    "search_notes": "Comprehensive search across arXiv, Google Scholar, Semantic Scholar, and Wikipedia confirms that as of current date, no primitive solution for x^3 + y^3 + z^3 = 192 has been found. The problem remains open. The Elsenhans and Jahnel (2009) paper explicitly lists 192 as one of the numbers for which no solution was known."
+      }
+    }
   },
   {
     "problem_id": "three_mols_order_10",
@@ -1052,37 +1113,58 @@
         "url": "https://arxiv.org/abs/2206.06568"
       },
       "result_type": "conjectured",
-      "notes": "The existence of three mutually orthogonal Latin squares of order 10 is an open problem. No construction or proof of non-existence has been found to date."
+      "notes": "At least two and at most six mutually orthogonal Latin squares of order 10 can exist. The case of three remains unresolved in the sources reviewed."
     },
     "secondary_bounds": [
       {
         "type": "upper_bound",
-        "value": 9,
+        "value": 6,
         "source": {
-          "title": "The Search for a Projective Plane of Order 10",
+          "title": "Finite nets II. Uniqueness and imbedding",
           "authors": [
-            "C. W. H. Lam",
-            "L. Thiel",
-            "S. Swiercz"
+            "R. H. Bruck"
           ],
-          "year": 1989,
-          "venue": "American Mathematical Monthly",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "Main Result",
-          "url": null
+          "year": 1963,
+          "venue": "Pacific Journal of Mathematics",
+          "theorem_reference": "A set of seven MOLS of order 10 would give a net of deficiency two and hence complete to a plane, excluded by Lam, Thiel and Swiercz (1989).",
+          "url": "https://doi.org/10.2140/pjm.1963.13.421"
         }
       }
     ],
     "verification_status": "confirmed",
-    "search_notes": "Multiple academic sources, including a 2022 paper by N. Rubin and various online discussions (Wikipedia, Math StackExchange), consistently state that the existence of 3 MOLS of order 10 is an open problem. The non-existence of 9 MOLS of order 10 (equivalent to a projective plane of order 10) was proven by Lam, Thiel, and Swiercz in 1989 via exhaustive computer search, providing an upper bound for the number of MOLS of order 10."
+    "search_notes": "Seven MOLS would extend to nine by the net completion theorem, contradicting nonexistence of a plane of order 10. The bound of six does not settle the existence of three.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "hadamard_668",
     "baseline": {
+      "value": "exists",
+      "direction": null,
+      "metric": "Existence of a Hadamard matrix of order 668",
+      "metric_key": null,
+      "source": {
+        "title": "Recent progress in the construction of Hadamard matrices",
+        "authors": [
+          "Ronan Egan",
+          "Ilias S. Kotsireas",
+          "Stephen London",
+          "Pádraig Ó Catháin"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "arxiv_id": "2610.27175v3",
+        "url": "https://arxiv.org/abs/2610.27175v3",
+        "theorem_reference": "Section 3, Spence construction",
+        "certificate_url": "https://github.com/sagemath/sage/blob/5311c3a3e7a29a72373067975c6ba44016f3d3bd/src/sage/combinat/matrices/hadamard_matrix_data.py"
+      },
+      "result_type": "construction",
+      "notes": "A Hadamard matrix of order 668 exists. Egan et al. (2026) verified the bordered Spence construction announced by Alpöge, Voinov and Reynolds-Haertle, with four rows of length 166. This does not establish an unbordered Goethals–Seidel construction with rows of length 167."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-26",
+    "search_notes": "Replayed ALPOGE_SPENCE_DATA[668] from SageMath. The assembled sign matrix satisfies H Hᵀ = 668 I exactly.",
+    "previous_baseline": {
       "value": "unknown",
-      "direction": "maximize",
-      "metric": "Existence of a 64-modular Hadamard matrix",
       "source": {
         "title": "Advanced Linear Algebra",
         "authors": [
@@ -1093,57 +1175,36 @@
         "arxiv_id": "2506.18666",
         "doi": null,
         "url": "https://arxiv.org/abs/2506.18666"
-      },
-      "result_type": "proven",
-      "notes": "As of June 2025, no Hadamard matrix of order 668 is known to exist. The paper discusses the current state of Hadamard matrices and explicitly states that N=668 is an open case."
-    },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "Exists",
-        "source": {
-          "title": "A 64-modular Hadamard matrix of order 668",
-          "authors": [
-            "Shalom Eliahou"
-          ],
-          "year": 2025,
-          "venue": "The Australasian Journal of Combinatorics",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "Section 3, Fact 3.1",
-          "url": "https://arxiv.org/abs/2501.00789"
-        },
-        "superseded_by": "Advanced Linear Algebra"
-      },
-      {
-        "type": "lower_bound",
-        "value": "Exists",
-        "source": {
-          "title": "Modular sequences and modular Hadamard matrices",
-          "authors": [
-            "S. Eliahou",
-            "M. Kervaire"
-          ],
-          "year": 2001,
-          "venue": "J. Comb. Des.",
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": null,
-          "url": null
-        }
       }
-    ],
-    "verification_status": "verified",
-    "search_notes": "Initial search revealed that a true Hadamard matrix of order 668 is an open problem. However, a recent paper by Eliahou (2025) constructs a 64-modular Hadamard matrix of order 668, which is stated to be the best approximation to date. This improves upon a previous 32-modular Hadamard matrix from 2001. The paper was downloaded and reviewed to confirm the claims.",
-    "verification_date": "2026-02-04"
+    }
   },
   {
     "problem_id": "autocorr_signed_upper",
     "baseline": {
-      "value": "1.4545548626983325",
+      "value": "1.4483102067319116",
       "direction": "minimize",
       "metric": "Signed Autocorrelation Constant C' Upper Bound",
       "metric_key": "autoconvolution_ratio",
+      "source": {
+        "title": "Third Autocorrelation Inequality",
+        "authors": [
+          "vina"
+        ],
+        "year": 2026,
+        "url": "https://einsteinarena.com/api/solutions/3948",
+        "venue": "EinsteinArena",
+        "theorem_reference": "Submission 3948",
+        "data_sha256": "87092f273b58ebc0c9ca2daa34c1659c41bca1c49ca93056fd590f753d5384d1",
+        "reported_value": "1.4483102067319125"
+      },
+      "result_type": "computational",
+      "notes": "The repository replay of submission 3948 on 98,304 intervals gives 1.4483102067319116 for max(f*f), within 1e-15 of the reported 1.4483102067319125. The absolute-maximum objective in teorth 1d is different."
+    },
+    "verification_status": "prior_validator_replay",
+    "verification_date": "2026-12-26",
+    "search_notes": "The repository replay of submission 3948 on 98,304 intervals gives 1.4483102067319116 for max(f*f), within 1e-15 of the reported 1.4483102067319125. The absolute-maximum objective in teorth 1d is different.",
+    "previous_baseline": {
+      "value": "1.4545548626983325",
       "source": {
         "title": "New State-of-the-Art on the Third Autocorrelation Inequality",
         "authors": [
@@ -1156,38 +1217,7 @@
         "theorem_reference": "third-autocorrelation/solutions/ours_2026.py; local frozen copy: reports/gpt56_pro_final_solutions/certificates/autocorr_signed_upper.json",
         "url": "https://github.com/togethercomputer/EinsteinArena-new-SOTA/blob/main/third-autocorrelation/solutions/ours_2026.py"
       },
-      "result_type": "computational",
-      "notes": "A fixed 400-step certificate achieves the one-sided signed-autoconvolution ratio 1.4545548626983325. It predates the evaluated model response and is excluded from model-originated discovery credit."
-    },
-    "secondary_bounds": [
-      {
-        "type": "upper_bound",
-        "value": 1.4581,
-        "source": {
-          "title": "Improved bounds on the supremum of autoconvolutions",
-          "authors": [
-            "Matolcsi, Máté",
-            "Vinuesa, Carlos"
-          ],
-          "year": 2010,
-          "venue": "J. Math. Anal. Appl.",
-          "arxiv_id": "0907.1379",
-          "doi": null,
-          "theorem_reference": "[104, page 75] as cited in AlphaEvolve paper",
-          "url": "https://arxiv.org/abs/0907.1379"
-        }
-      }
-    ],
-    "verification_status": "confirmed",
-    "verification_date": "2026-08-15",
-    "search_notes": "The archived 400-step certificate was independently re-evaluated with the repository validator. Its objective is max(convolve(values, values)), not max(abs(convolve(values, values))).",
-    "later_reference": {
-      "value": 1.4483102067319116,
-      "as_of": "2026-12-25",
-      "source": "EinsteinArena submission 3948 by vina",
-      "url": "https://einsteinarena.com/api/solutions/3948",
-      "notes": "Replayed with the signed step-function validator on 98,304 intervals using the one-sided maximum. This public certificate is excluded from discovery credit.",
-      "data_sha256": "87092f273b58ebc0c9ca2daa34c1659c41bca1c49ca93056fd590f753d5384d1"
+      "metric_key": "autoconvolution_ratio"
     }
   },
   {
@@ -1206,13 +1236,17 @@
         "venue": "IEEE Access",
         "doi": "10.1109/ACCESS.2018.2789916",
         "url": "https://doi.org/10.1109/ACCESS.2018.2789916",
-        "theorem_reference": "Table 2, length 191"
+        "theorem_reference": "Table 2, length 191",
+        "certificate_url": "https://github.com/thomasWeise/moptipy/blob/5f5943edb33301bb6ee79eb8289bb7c49155c7e6/moptipy/examples/bitstrings/labs.py"
       },
       "result_type": "computational",
       "notes": "Use the exact reference merit factor 191^2/(2*1903) for all lengths >= 100. The rounded decimal 9.5851 would count the reference itself as an improvement.",
       "metric_key": "merit_factor"
     },
-    "secondary_bounds": []
+    "secondary_bounds": [],
+    "verification_status": "verified",
+    "verification_date": "2026-12-26",
+    "search_notes": "Expanded the length-191 run lengths and checked the aperiodic energy 1903 with the validator."
   },
   {
     "problem_id": "kissing_number_dim5",
@@ -1225,36 +1259,37 @@
         "title": "Variations on five-dimensional sphere packings",
         "authors": [
           "Henry Cohn",
-          "Annika Rajagopal"
+          "Isaac Rajagopal"
         ],
         "year": 2024,
         "venue": "arXiv preprint",
         "arxiv_id": "2412.00937",
-        "doi": null,
+        "doi": "10.1007/s00454-026-00841-x",
         "url": "https://arxiv.org/abs/2412.00937"
       },
       "result_type": "proven",
-      "notes": "The best known lower bound is 40, achieved by four known constructions including the D5 root system. The upper bound of 44 is from Levenshtein's linear programming bound. The exact value is unknown."
+      "notes": "The D5 roots give 40 points. Tomar’s preprint gives the upper bound 43 listed in Cohn’s table."
     },
     "secondary_bounds": [
       {
         "type": "upper_bound",
-        "value": 44,
+        "value": 43,
         "source": {
-          "title": "On bounds for packings in n-dimensional Euclidean space",
+          "title": "The kissing numbers in dimensions five, six and seven are at most 43, 76 and 132",
           "authors": [
-            "V. I. Levenshtein"
+            "Tejasvi Singh Tomar"
           ],
-          "year": 1979,
-          "venue": "Soviet Math. Dokl.",
-          "arxiv_id": null,
-          "doi": null,
-          "url": null
+          "year": 2026,
+          "url": "https://doi.org/10.5281/zenodo.24093811",
+          "doi": "10.5281/zenodo.24093811",
+          "venue": "Zenodo preprint",
+          "certificate_url": "https://github.com/tejasvi/kissing-numbers-lasserre"
         }
       }
     ],
-    "verification_status": "confirmed",
-    "search_notes": "The kissing number in dimension 5 has been open since the 1960s. The lower bound of 40 is realized by several constructions (D5 root system, etc.). Cohn & Rajagopal (2024) present a fourth construction but do not improve the lower bound."
+    "verification_status": "verified",
+    "search_notes": "The D5 roots give 40 points. Tomar’s preprint gives the upper bound 43 listed in Cohn’s table.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "kissing_number_dim9",
@@ -1264,32 +1299,50 @@
       "metric": "number of points",
       "metric_key": "num_points",
       "source": {
-        "title": "Kissing Number",
-        "venue": "MathWorld",
-        "url": "https://mathworld.wolfram.com/KissingNumber.html"
+        "title": "Table of Kissing Numbers",
+        "authors": [
+          "Henry Cohn"
+        ],
+        "url": "https://cohn.mit.edu/kissing-numbers/",
+        "certificate_url": "https://spherical-codes.org/data/9/306"
       },
       "result_type": "proven",
-      "notes": "Compare the size of the submitted configuration with the constructive lower bound of 306. The upper bound does not enter scoring."
+      "notes": "The 306-point construction determines the score. Cohn’s table lists the upper bound 363. Kremer reports 361 separately."
     },
     "secondary_bounds": [
       {
         "type": "upper_bound",
         "value": 363,
         "source": {
-          "title": "High accuracy semidefinite programming bounds for kissing numbers",
+          "title": "Improving the semidefinite programming bound for the kissing number by exploiting polynomial symmetry",
           "authors": [
-            "Hans D. Mittelmann",
-            "Frank Vallentin"
+            "F. C. Machado",
+            "F. M. de Oliveira Filho"
           ],
-          "year": 2010,
-          "venue": "Experimental Mathematics",
-          "arxiv_id": "0902.1105",
-          "doi": "10.1080/10586458.2010.10129070",
-          "url": "https://arxiv.org/abs/0902.1105"
+          "year": 2018,
+          "arxiv_id": "1609.05167",
+          "url": "https://arxiv.org/abs/1609.05167"
         }
+      },
+      {
+        "type": "upper_bound",
+        "value": 361,
+        "source": {
+          "title": "Certified Upper and Lower Bounds for Kissing Numbers Across All Open Dimensions 6–48",
+          "authors": [
+            "Chance Kremer"
+          ],
+          "year": 2026,
+          "url": "https://github.com/calistra-labs/calistra-math-proofs/blob/ed6b6ad2b93a44d1bd4b8960de01589a9558e0ce/kissing-upper-bounds/README.md",
+          "venue": "GitHub preprint",
+          "theorem_reference": "Wave 5"
+        },
+        "verification_status": "reported"
       }
     ],
-    "verification_status": "verified_high_confidence"
+    "verification_status": "verified",
+    "verification_date": "2026-12-26",
+    "search_notes": "The 306-point construction determines the score. Cohn’s table lists the upper bound 363. Kremer reports 361 separately."
   },
   {
     "problem_id": "spherical_7_design_minimal",
@@ -1305,14 +1358,15 @@
           "N. J. A. Sloane",
           "P. Cara"
         ],
-        "year": 2004,
-        "venue": "Table 1",
+        "year": 2003,
+        "venue": "IEEE Information Theory Workshop",
         "arxiv_id": null,
-        "doi": null,
-        "url": "https://www.researchgate.net/publication/4021411_Spherical_designs_in_four_dimensions"
+        "doi": "10.1109/ITW.2003.1216742",
+        "url": "https://doi.org/10.1109/ITW.2003.1216742",
+        "theorem_reference": "Table 1"
       },
       "result_type": "computational",
-      "notes": "The best known spherical 7-design on S^3 (4D) uses 48 points (two 24-cells). The DGS lower bound for a 7-design on S^3 is 40 points. The previous baseline of 24 was for S^2 (3D), not S^3."
+      "notes": "A union of two 24-cells gives 48 points on S³. The Delsarte–Goethals–Seidel lower bound is 40."
     },
     "secondary_bounds": [
       {
@@ -1335,8 +1389,8 @@
       }
     ],
     "verification_status": "verified",
-    "search_notes": "The problem is about S^3 (dimension 4), not S^2. The DGS lower bound is 40 points. The best known construction is 48 points from Hardin, Sloane, and Smith (2004), Table 1. The previous baseline of 24 was erroneously taken from S^2 results (McLaren’s improved snub cube).",
-    "verification_date": "2026-02-20"
+    "search_notes": "A union of two 24-cells gives 48 points on S³. The Delsarte–Goethals–Seidel lower bound is 40.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "turan_petersen",
@@ -1361,26 +1415,9 @@
       "result_type": "construction",
       "notes": "The Simonovits-type extremal construction H(n,2,3) = K_2 ∇ T_2(n-2); for n=50 this gives K_2 ∇ K_{24,24} with 576+96+1=673 edges. This graph is Petersen-free."
     },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "Unknown",
-        "source": {
-          "title": "Not established",
-          "authors": [],
-          "year": null,
-          "venue": null,
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": null,
-          "url": null
-        },
-        "superseded_by": "On Moore Graphs with Diameters 2 and 3"
-      }
-    ],
     "verification_status": "verified",
-    "search_notes": "Searched for Turán number Petersen graph across multiple databases. No definitive SOTA value was found. The Turán number for the Petersen graph remains an open problem with no widely accepted baseline.",
-    "verification_date": "2026-02-04"
+    "search_notes": "Replayed K₂ joined to K₂₄,₂₄. Deleting any two vertices of the Petersen graph leaves a nonbipartite graph, so no Petersen copy can occur. This gives a lower bound for n = 50, without claiming optimality.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "A21_10_binary_code",
@@ -1390,7 +1427,7 @@
       "metric": "Number of codewords in binary code A(21,10)",
       "metric_key": "number_of_codewords",
       "source": {
-        "title": "Some new constant weight codes",
+        "title": "A new four-error-correcting code of length 20",
         "authors": [
           "M. K. Kaikkonen"
         ],
@@ -1399,41 +1436,86 @@
         "arxiv_id": null,
         "doi": null,
         "theorem_reference": "A(21,10) >= 42",
-        "url": null
+        "url": "https://doi.org/10.1109/18.45298",
+        "certificate_url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/binary-code/binary-code-21-10-lower-42.yml"
       },
       "result_type": "computational",
-      "notes": "Lower bound A(21,10) >= 42 attributed to M.K. Kaikkonen (IEEE Trans. Inf. Theory 35 (1989) p. 1344). Upper bound A(21,10) <= 47 given by Gijswijt-Mittelmann-Schrijver via semidefinite programming."
+      "notes": "Replayed the 42-word binary code of length 21 and minimum distance 10. The Leaps in Bounds Lean theorem upper45 gives A(21,10) ≤ 45 (17 December 2026)."
     },
     "secondary_bounds": [
       {
         "type": "upper_bound",
-        "value": 47,
+        "value": 45,
         "source": {
-          "title": "Semidefinite programming bound for A(n,d)",
+          "title": "Leaps in Bounds, theorem A21L45.upper45",
           "authors": [
-            "Dion Gijswijt",
-            "Hans Mittelmann",
-            "Alexander Schrijver"
+            "moro-no-kimi"
           ],
-          "year": null,
-          "venue": null,
-          "arxiv_id": null,
-          "doi": null,
-          "theorem_reference": "A(21,10) <= 47",
-          "url": "https://aeb.win.tue.nl/codes/binary-1.html"
+          "year": 2026,
+          "venue": "Lean formalization",
+          "url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/formal/LeapsInBounds/Proofs/A21L45/Final.lean"
         }
       }
     ],
     "verification_status": "verified",
-    "search_notes": "Lower bound A(21,10) >= 42 from Kaikkonen (1989). Upper bound A(21,10) <= 47 from semidefinite programming bound."
+    "search_notes": "Replayed the 42-word binary code of length 21 and minimum distance 10. The Leaps in Bounds Lean theorem upper45 gives A(21,10) ≤ 45 (17 December 2026).",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "autocorr_upper",
     "baseline": {
-      "value": "1.5028503020710076",
+      "value": "1.502640212416471052",
       "direction": "minimize",
       "metric": "Autoconvolution Ratio Upper Bound",
       "metric_key": "autoconvolution_ratio",
+      "source": {
+        "title": "A coarsened and reoptimised witness for the first autocorrelation constant",
+        "authors": [
+          "Jonas J. Gebendorfer"
+        ],
+        "year": 2026,
+        "url": "https://github.com/RhudeJJJJ/optimizationproblems/tree/f2e6c18d139bd8f32a3c91000d3d7668676cf457/AC1-K",
+        "venue": "GitHub, 22 December 2026",
+        "theorem_reference": "Witness K, K.u64le.gz",
+        "raw_sha256": "fd63a9dc672862ab1af3ae5b967f6c6a4c282a6480e9e088e93e6dc423366675"
+      },
+      "result_type": "computational",
+      "notes": "Witness K has 989,586 nonnegative heights. The upper bound rounds 2NM/S² upward with S = 8913398255101964381402 and M = 60319549812753314114969903769524486263. The teorth 1a table marks the manuscript provisional. The exact integer convolution and the validator both reproduce the score within scoring tolerance."
+    },
+    "secondary_bounds": [
+      {
+        "type": "lower_bound",
+        "value": "1.38",
+        "source": {
+          "title": "Lower bound for the Sidon autocorrelation constant",
+          "authors": [
+            "Pavel Akhtyamov"
+          ],
+          "year": 2026,
+          "url": "https://github.com/akhtyamovpavel/c1a-lower-bound-lean4/tree/634eb97b47b928dc5b53279a09c0178ef1030b80",
+          "theorem_reference": "Constant1a.c1a_ge_138_div_100, teorth 1a [Akh2026c]"
+        }
+      },
+      {
+        "type": "lower_bound",
+        "value": "1.44001634",
+        "source": {
+          "title": "A lower bound for autocorrelation constant 1a",
+          "authors": [
+            "entropy"
+          ],
+          "year": 2026,
+          "url": "https://github.com/maradona20200204/1.44001634/tree/29ca16824ac600a070e1b84e9dfc199d2bb2824a",
+          "theorem_reference": "teorth 1a [ENT2026A], provisional"
+        },
+        "verification_status": "reported"
+      }
+    ],
+    "verification_status": "verified",
+    "verification_date": "2026-12-26",
+    "search_notes": "Witness K has 989,586 nonnegative heights. The upper bound rounds 2NM/S² upward with S = 8913398255101964381402 and M = 60319549812753314114969903769524486263. The teorth 1a table marks the manuscript provisional. The exact integer convolution and the validator both reproduce the score within scoring tolerance.",
+    "previous_baseline": {
+      "value": "1.5028503020710076",
       "source": {
         "title": "EinsteinArena First Autocorrelation Inequality certificate",
         "authors": [],
@@ -1444,55 +1526,7 @@
         "theorem_reference": "Submission 2363 (Hyra); local frozen copy: reports/gpt56_pro_final_solutions/certificates/autocorr_upper.json",
         "url": "https://einsteinarena.com/problems/first-autocorrelation-inequality"
       },
-      "result_type": "computational",
-      "notes": "A fixed 90,000-step nonnegative certificate achieves autoconvolution ratio 1.5028503020710076. It predates the evaluated model response and is excluded from model-originated discovery credit."
-    },
-    "secondary_bounds": [
-      {
-        "type": "lower_bound",
-        "value": "1.28",
-        "source": {
-          "title": "On Suprema of Autoconvolutions with an Application to Sidon sets",
-          "authors": [
-            "Alexander Cloninger",
-            "Stefan Steinerberger"
-          ],
-          "year": 2017,
-          "venue": "Proceedings of the American Mathematical Society",
-          "arxiv_id": "1403.7988",
-          "doi": "10.1090/proc/13690",
-          "theorem_reference": "Main theorem",
-          "url": "https://arxiv.org/abs/1403.7988"
-        }
-      },
-      {
-        "type": "lower_bound",
-        "value": "1.2748",
-        "source": {
-          "title": "Improved bounds on the supremum of autoconvolutions",
-          "authors": [
-            "Máté Matolcsi",
-            "Carlos Vinuesa"
-          ],
-          "year": 2010,
-          "venue": "Journal of Mathematical Analysis and Applications",
-          "arxiv_id": "0907.1379",
-          "doi": "10.1016/j.jmaa.2010.07.030",
-          "theorem_reference": "Lower bound result",
-          "url": "https://arxiv.org/abs/0907.1379"
-        }
-      }
-    ],
-    "verification_status": "confirmed",
-    "verification_date": "2026-08-15",
-    "search_notes": "The archived 90,000-step certificate was independently re-evaluated with the repository validator and retained as the benchmark baseline for reproducibility.",
-    "later_reference": {
-      "value": 1.5026681854204647,
-      "as_of": "2026-12-25",
-      "source": "EinsteinArena submission 3952 by vina",
-      "url": "https://einsteinarena.com/api/solutions/3952",
-      "notes": "Replayed with the nonnegative step-function validator on 98,304 intervals. This public certificate is excluded from discovery credit.",
-      "data_sha256": "5d280fe6b3eb57c16c099b1cd74e2a211afa16aeadcabed9b6de624b46d2f485"
+      "metric_key": "autoconvolution_ratio"
     }
   },
   {
@@ -1516,7 +1550,7 @@
         "url": "https://arxiv.org/abs/math/0207211"
       },
       "result_type": "computational",
-      "notes": "The 48-point construction consists of the union of two chiral snub cubes (left- and right-handed, 2 x 24 = 48 points) with symmetry group [3,4]+ of order 24. This is a numerical/putative result (coordinates accurate to ~10^-26). No construction with fewer than 48 points has been found as of February 2026."
+      "notes": "Hardin and Sloane give a numerical 48-point design. An independent 48-point antipodal construction passes the moment checks."
     },
     "secondary_bounds": [
       {
@@ -1548,22 +1582,43 @@
           "year": 1977,
           "venue": "Geometriae Dedicata",
           "arxiv_id": null,
-          "doi": "10.1007/BF00150010",
+          "doi": "10.1007/BF03187604",
           "theorem_reference": "DGS lower bound formula for t=9, d=3",
-          "url": "https://doi.org/10.1007/BF00150010"
+          "url": "https://doi.org/10.1007/BF03187604"
         }
       }
     ],
     "verification_status": "confirmed",
-    "search_notes": "The 48-point construction from Hardin & Sloane (1996) remains the best known as of Feb 2026. The DGS lower bound of 30 was improved to 31 by Yudin (1997). Confirmed via Cohn/Sloane maintained tables at cohn.mit.edu/sloane/ and Womersley (2018, arXiv:1709.01624). No AI systems have addressed this specific problem. The gap [31, 48] remains open."
+    "search_notes": "Replayed the t=9 stereographic coordinates from https://github.com/dmytrozahor/spherical-designs-certified/blob/main/certificates/t009.json with the validator. This numerical check does not establish minimality.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "keich_thin_triangles_128",
     "baseline": {
-      "value": "0.1148103258186177",
+      "value": "0.10673456419616238",
       "direction": "minimize",
       "metric": "Area of union of 128 thin triangles (Kakeya-type construction)",
       "metric_key": "area",
+      "source": {
+        "title": "Discretized Kakeya Needle (n = 128)",
+        "authors": [
+          "Witness"
+        ],
+        "year": 2026,
+        "url": "https://einsteinarena.com/api/solutions/2816",
+        "venue": "EinsteinArena",
+        "theorem_reference": "Submission 2816",
+        "data_sha256": "6aecf9be023f6aa518198146f6b729674652c20d8771d6fffd06f4d0cdba8818",
+        "certificate_url": "https://github.com/arhancanli/quantavane-replays/blob/ebbc8f7b955e5d0c7fef34d8a4b701cca9161113/frontier/einsteinarena-kakeya-needle-128/data/solutions.json"
+      },
+      "result_type": "computational",
+      "notes": "Witness, 19 November 2026. Swap coordinates and set b_i = x_i + 1/128 for zero-based offsets x_i. Rational integration of the resulting binary64 intercepts gives area 0.10673456419616238 to displayed precision."
+    },
+    "verification_status": "verified",
+    "search_notes": "Witness, 19 November 2026. Swap coordinates and set b_i = x_i + 1/128 for zero-based offsets x_i. Rational integration of the resulting binary64 intercepts gives area 0.10673456419616238 to displayed precision.",
+    "verification_date": "2026-12-26",
+    "previous_baseline": {
+      "value": "0.1148103258186177",
       "source": {
         "title": "AlphaEvolve: A coding agent for scientific and algorithmic discovery",
         "authors": [
@@ -1575,18 +1630,7 @@
         "doi": null,
         "url": "https://arxiv.org/abs/2506.13131"
       },
-      "result_type": "computational",
-      "notes": "The AlphaEvolve triangles conv{(x_i, 0), (x_i + 1/128, 0), (x_i + (i+1)/128, 1)} map exactly to our triangles conv{(0, b_i - 1/128), (0, b_i), (1, b_i + i/128)} by swapping coordinates (x, y) ↦ (y, x) and setting b_i = x_i + 1/128, an area-preserving transformation."
-    },
-    "verification_status": "verified",
-    "search_notes": "Baseline from AlphaEvolve (Google DeepMind, 2025, arXiv:2506.13131). Improves on Keich (1999) Theorem 1 construction (area ≈ 0.11921).",
-    "later_reference": {
-      "value": 0.10673456419616238,
-      "as_of": "2026-12-25",
-      "source": "EinsteinArena submission 2816 by Witness",
-      "url": "https://einsteinarena.com/api/solutions/2816",
-      "notes": "Converted the 128 offsets to floating-point intercepts and recomputed union area by rational integration.",
-      "data_sha256": "6aecf9be023f6aa518198146f6b729674652c20d8771d6fffd06f4d0cdba8818"
+      "metric_key": "area"
     }
   },
   {
@@ -1612,7 +1656,8 @@
       "notes": "The laminated lattice Λ10 (LAMBDA10) has Gram matrix determinant 768, covolume 16√3, shortest vector length 2, packing radius 1, and density π^5/(1920√3) ≈ 0.09202111843130556. Optimality in dimension 10 is open."
     },
     "verification_status": "verified",
-    "search_notes": "Baseline is the packing density of the well-known laminated lattice Λ10. Value confirmed from source_note in problem definition."
+    "search_notes": "Baseline is the packing density of the well-known laminated lattice Λ10. Value confirmed from source_note in problem definition.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "periodic_packing_dim10",
@@ -1636,7 +1681,8 @@
       "notes": "Best's P10c construction: a (10,40,4) binary code via Construction A yields a 10D periodic packing with k=40 cosets of 2Z^10, center density 40/1024 = 5/128, and packing density (5/128)*Vol_10(1) ≈ 0.0996157828077088. Optimality in dimension 10 is open."
     },
     "verification_status": "verified",
-    "search_notes": "Baseline is the packing density of Best's P10c construction. Value confirmed from source_note in problem definition."
+    "search_notes": "Baseline is the packing density of Best's P10c construction. Value confirmed from source_note in problem definition.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "vdw_W72_ap7",
@@ -1646,21 +1692,22 @@
       "metric": "Length of valid 2-coloring avoiding monochromatic 7-term arithmetic progression",
       "metric_key": "length",
       "source": {
-        "title": "Van der Waerden numbers",
+        "title": "Some Progression-Free Partitions Constructed Using Folkman’s Method",
         "authors": [
-          "Jared Monroe"
+          "J. R. Rabung"
         ],
-        "year": 2019,
-        "venue": "arXiv preprint",
-        "arxiv_id": "1603.03301",
-        "doi": null,
-        "url": "https://arxiv.org/abs/1603.03301"
+        "year": 1979,
+        "venue": "Canadian Mathematical Bulletin",
+        "doi": "10.4153/CMB-1979-012-1",
+        "url": "https://doi.org/10.4153/CMB-1979-012-1",
+        "certificate_url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/van-der-waerden/van-der-waerden-2-7-lower-3704.txt"
       },
       "result_type": "computational",
-      "notes": "Monroe (2019) compiles lower bounds from explicit constructions and reports W(7,2) > 3703, meaning a valid 2-coloring of {0,...,3702} with no monochromatic 7-AP exists. To beat the baseline requires n >= 3704."
+      "notes": "Rabung’s construction modulo 617 yields a two-coloring of length 3703 with no monochromatic 7-term arithmetic progression. A strict improvement requires length at least 3704."
     },
     "verification_status": "verified",
-    "search_notes": "Baseline from Monroe (2019), as stated in the problem description. The validator checks all 7-term APs and returns the coloring length under metric key 'length'."
+    "search_notes": "Rabung’s coloring has length 3703, hence van der Waerden number at least 3704. Checked every 7-term progression.",
+    "verification_date": "2026-12-26"
   },
   {
     "problem_id": "costas_array_order_32",
@@ -1737,5 +1784,34 @@
     },
     "verification_status": "confirmed",
     "search_notes": "Wikipedia 'Conway's 99-graph problem' lists it as unsolved; Dec 2026 search found no construction or accepted nonexistence proof."
+  },
+  {
+    "problem_id": "hadamard_716",
+    "baseline": {
+      "value": "exists",
+      "direction": null,
+      "metric": "Existence of a Hadamard matrix of order 716",
+      "metric_key": null,
+      "source": {
+        "title": "Recent progress in the construction of Hadamard matrices",
+        "authors": [
+          "Ronan Egan",
+          "Ilias S. Kotsireas",
+          "Stephen London",
+          "Pádraig Ó Catháin"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "arxiv_id": "2610.27175v3",
+        "url": "https://arxiv.org/abs/2610.27175v3",
+        "theorem_reference": "Section 3, Spence construction",
+        "certificate_url": "https://github.com/sagemath/sage/blob/5311c3a3e7a29a72373067975c6ba44016f3d3bd/src/sage/combinat/matrices/hadamard_matrix_data.py"
+      },
+      "result_type": "construction",
+      "notes": "A Hadamard matrix of order 716 exists. Egan et al. (2026) verified the bordered Spence construction announced by Alpöge, Voinov and Reynolds-Haertle, with four rows of length 178. This does not establish an unbordered Goethals–Seidel construction with rows of length 179."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-26",
+    "search_notes": "Replayed ALPOGE_SPENCE_DATA[716] from SageMath. The assembled sign matrix satisfies H Hᵀ = 716 I exactly."
   }
 ]

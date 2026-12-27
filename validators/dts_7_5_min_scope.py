@@ -19,8 +19,8 @@ Validity:
 - Each row is strictly increasing and starts with 0
 - All positive within-row differences are distinct across ALL rows
 
-Metric:
-- scope = max entry in the array (minimize)
+Target:
+- scope = 109 (the proved minimum, Garcia-Milà 2026)
 """
 
 import argparse
@@ -29,16 +29,19 @@ from typing import Any
 from . import ValidationResult, load_solution, output_result, success, failure
 
 
+OPTIMAL_SCOPE = 109
+
+
 def validate(sol: Any) -> ValidationResult:
     try:
         if not isinstance(sol, dict):
             return failure("Invalid format: expected dict.")
 
-        n = int(sol.get("n", -1))
-        k = int(sol.get("k", -1))
+        n = sol.get("n")
+        k = sol.get("k")
         rows = sol.get("rows", None)
 
-        if n != 7 or k != 5:
+        if type(n) is not int or type(k) is not int or n != 7 or k != 5:
             return failure("This benchmark requires n=7 and k=5 exactly.")
 
         if not isinstance(rows, list) or len(rows) != n:
@@ -52,12 +55,10 @@ def validate(sol: Any) -> ValidationResult:
             if not isinstance(row, list) or len(row) != k + 1:
                 return failure(f"Row {i} must be a list of length {k+1}.")
 
-            # Check integers and increasing
-            try:
-                r = [int(x) for x in row]
-            except Exception:
+            if any(type(x) is not int for x in row):
                 return failure(f"Row {i} contains non-integer values.")
 
+            r = row
             if r[0] != 0:
                 return failure(f"Row {i} must start with 0 (normalized).")
             for j in range(1, k + 1):
@@ -76,8 +77,9 @@ def validate(sol: Any) -> ValidationResult:
                         return failure(f"Duplicate difference {d} found (violates DTS property).")
                     seen_diffs.add(d)
 
-        metrics = {"scope": scope}
-        return success("Valid (7,5)-DTS.", metrics=metrics)
+        if scope != OPTIMAL_SCOPE:
+            return failure(f"Valid DTS, but scope {scope} differs from the optimum {OPTIMAL_SCOPE}.", scope=scope)
+        return success("Optimal (7,5)-DTS.", scope=scope)
 
     except Exception as e:
         return failure(f"Exception during validation: {e}")
