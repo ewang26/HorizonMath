@@ -1,6 +1,6 @@
 from mpmath import mp
 
-mp.dps = 110
+REFERENCE_DIGITS = 110
 
 
 def _poly_mul(a, b, deg):
@@ -40,6 +40,12 @@ def _poly_eval(c, z):
 
 
 def compute():
+    # Guard against precision loss in the transformed quadrature.
+    with mp.workdps(max(mp.dps, REFERENCE_DIGITS) + 30):
+        return _integrate()
+
+
+def _integrate():
     # B6(1) = E[sqrt(X1^2+...+X6^2)] for Xi~Unif[0,1]
     # Using: sqrt(x) = (1/(2*sqrt(pi))) * ∫_0^∞ (1 - e^{-t x}) t^{-3/2} dt
     # and E[e^{-t sum Xi^2}] = (∫_0^1 e^{-t x^2} dx)^6
@@ -54,7 +60,9 @@ def compute():
     # Then g(z)=(1-f(z)^6)/z = - (coeffs of f^6 excluding constant term).
     deg_g = 140
     deg_p = deg_g + 1  # need f^6 up to z^(deg_g+1)
-    deg_f = (deg_p + 5) // 6 + 10  # safe margin
+    # A degree-k term in any factor multiplies the constant 1 in the
+    # other five factors. Truncating each factor at ~k/6 loses these terms.
+    deg_f = deg_p
 
     fcoeff = [((-1) ** k) / (mp.factorial(k) * (2 * k + 1)) for k in range(deg_f + 1)]
     p = _poly_pow(fcoeff, 6, deg_p)  # p(z)=f(z)^6, truncated
@@ -102,4 +110,4 @@ def compute():
 
 
 if __name__ == "__main__":
-    print(str(compute()))
+    print(mp.nstr(compute(), REFERENCE_DIGITS))
