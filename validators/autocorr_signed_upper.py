@@ -19,6 +19,7 @@ Expected input format:
 """
 
 import argparse
+import math
 from typing import Any
 
 import numpy as np
@@ -49,6 +50,10 @@ def compute_autoconvolution_ratio(values: np.ndarray) -> float:
     since h = 1/(2n), so max(conv)*h / (sum(a)*h)^2
          = max(conv) / (sum(a)^2 * h) = 2n * max(conv) / sum(a)^2.
     """
+    # A common power of two cancels in the ratio. Scale before squaring
+    # so a subnormal denominator cannot turn a losing score into a win.
+    _, exponent = np.frexp(np.max(np.abs(values)))
+    values = np.ldexp(values, -exponent)
     n = len(values)
     h = 0.5 / n  # width of each subinterval
 
@@ -58,12 +63,12 @@ def compute_autoconvolution_ratio(values: np.ndarray) -> float:
     conv = fftconvolve(values, values) * h
 
     max_conv = np.max(conv)
-    integral_f = np.sum(values) * h
+    integral_f = math.fsum(values) * h
 
-    if integral_f == 0:
+    denominator = integral_f ** 2
+    if not denominator:
         return float('inf')
-
-    return max_conv / (integral_f ** 2)
+    return max_conv / denominator
 
 
 def validate(solution: Any) -> ValidationResult:
@@ -85,7 +90,7 @@ def validate(solution: Any) -> ValidationResult:
             return failure("Invalid format: expected dict with 'values' or list")
 
         values = np.array(values_data, dtype=np.float64)
-    except (ValueError, TypeError) as e:
+    except (ValueError, TypeError, OverflowError) as e:
         return failure(f"Failed to parse values: {e}")
 
     if values.ndim != 1:
@@ -106,16 +111,11 @@ def validate(solution: Any) -> ValidationResult:
     if np.all(values == 0):
         return failure("Function is identically zero")
 
-    # Check sum is nonzero (otherwise the ratio is undefined)
-    if np.sum(values) == 0:
-        return failure("Sum of values is zero (autoconvolution ratio is undefined)")
-
     ratio = compute_autoconvolution_ratio(values)
 
     if not np.isfinite(ratio):
         return failure(
-            "Computed ratio is not finite, indicating a numerical issue",
-            autoconvolution_ratio=float(ratio)
+            "Undefined or non-finite ratio. Check that the integral is nonzero."
         )
 
     return success(

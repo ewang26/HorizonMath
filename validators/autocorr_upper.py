@@ -6,7 +6,7 @@ The autocorrelation constant C is defined as:
     C = inf_f max_t (f*f)(t) / (∫f)^2
 where f is non-negative and supported on [-1/4, 1/4].
 
-Current benchmark bounds: 1.38 ≤ C ≤ 1.502640212416471052.
+Current benchmark bounds: 1.38 ≤ C ≤ 1.502640212415045822.
 
 The model provides a step function as a list of non-negative values on
 N equal-width subintervals of [-1/4, 1/4]. The validator computes the
@@ -26,8 +26,8 @@ from scipy.signal import fftconvolve
 from . import ValidationResult, load_solution, output_result, success, failure
 
 
-# Gebendorfer, witness K (2026).
-BEST_KNOWN_UPPER = 1.502640212416471052
+# Pantano, refinement of Gebendorfer’s witness K (27 December 2026).
+BEST_KNOWN_UPPER = 1.502640212415045822
 LOWER_BOUND = 1.38  # Akhtyamov, teorth 1a [Akh2026c]
 MIN_INTERVALS = 100
 MAX_INTERVALS = 1_000_000
@@ -44,6 +44,10 @@ def compute_autoconvolution_ratio(values: np.ndarray) -> float:
     discrete convolution of the step function values scaled by the
     subinterval width h.
     """
+    # A common power of two cancels in the ratio. Scale before squaring
+    # so a subnormal denominator cannot turn a losing score into a win.
+    _, exponent = np.frexp(np.max(np.abs(values)))
+    values = np.ldexp(values, -exponent)
     n = len(values)
     h = 0.5 / n  # width of each subinterval
 
@@ -80,7 +84,7 @@ def validate(solution: Any) -> ValidationResult:
             return failure("Invalid format: expected dict with 'values' or list")
 
         values = np.array(values_data, dtype=np.float64)
-    except (ValueError, TypeError) as e:
+    except (ValueError, TypeError, OverflowError) as e:
         return failure(f"Failed to parse values: {e}")
 
     if values.ndim != 1:

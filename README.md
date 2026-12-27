@@ -199,7 +199,7 @@ uv run python scripts/evaluate.py --list-problems --dataset extended
 
 ### Reading benchmark comparisons
 
-The [26 December 2026 audit](docs/bounds-audit.md) documents all 33 original optimization tasks, updated records, sources and verifier changes. The active score uses `baseline.value` in [baselines.json](data/baselines.json). A tie within the comparator’s relative tolerance of 1e-12 earns no improvement. For example, the [604-point configuration](https://arxiv.org/abs/2606.10402) now ties the dimension-11 kissing target. A win requires 605 or more points. Public certificates are excluded from model discovery credit.
+The [December 2026 audit](docs/bounds-audit.md) documents all 33 original optimization tasks, updated records, sources and verifier changes. The active score uses `baseline.value` in [baselines.json](data/baselines.json). A tie within the comparator’s relative tolerance of 1e-12 earns no improvement. For example, the [604-point configuration](https://arxiv.org/abs/2606.10402) now ties the dimension-11 kissing target. A win requires 605 or more points. Public certificates are excluded from model discovery credit.
 
 - `previous_baseline` records superseded values for provenance. To reproduce a past evaluation, use the code and data from that run. Revalidate raw submissions when comparing against the revised dataset.
 - `baseline_comparison.result` controls the score. For `ramsey_asymptotic` the restricted [GNNW v2](https://arxiv.org/abs/2407.19026v2) certificate task retains its 3.7992 threshold. The optional `later_reference` compares the same metric separately with [Du’s 3.41783 theorem](https://teorth.github.io/optimizationproblems/constants/17a.html). The original 3.6961 quintic fails the corrected checker.

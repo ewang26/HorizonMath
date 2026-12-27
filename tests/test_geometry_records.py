@@ -20,16 +20,16 @@ from validators import (
 BASELINES = load_baselines(Path(__file__).resolve().parents[1] / "data/baselines.json")
 
 
-def test_witness_k_upward_rounding_and_fft_tie():
-    # Gebendorfer's K.u64le.gz, linear convolution peak at index 350008.
+def test_pantano_upward_rounding_and_fft_tie():
+    # Pantano's c1a_live_dec26_989586.u64le.gz, peak at index 922962.
     n = 989586
-    total = 8913398255101964381402
-    peak = 60319549812753314114969903769524486263
+    total = 8913398255101964381833
+    peak = 60319549812696102033456478950271738216
     exact = Fraction(2 * n * peak, total**2)
     upper = Fraction(BASELINES["autocorr_upper"]["baseline"]["value"])
     assert autocorr_upper.MIN_INTERVALS <= n <= autocorr_upper.MAX_INTERVALS
     assert 0 < upper - exact < Fraction(1, 10**18)
-    metrics = {"autoconvolution_ratio": 1.5026402124164713}
+    metrics = {"autoconvolution_ratio": 1.5026402124150458}
     assert compare_against_baseline("autocorr_upper", metrics, BASELINES).result == "matches_baseline"
 
 
@@ -91,3 +91,31 @@ def test_coxeter_todd_cholesky_basis_is_a_tie():
     assert result.metrics["packing_density"] == pytest.approx(math.pi**6 / 19440, rel=1e-12)
     comparison = compare_against_baseline("lattice_packing_dim12", result.metrics, BASELINES)
     assert comparison.result == "matches_baseline"
+
+
+@pytest.mark.parametrize("module", [autocorr_upper, autocorr_signed_upper])
+@pytest.mark.parametrize("height", [3.2e-162, 5e-324, 1e308])
+def test_constant_step_function_is_scale_invariant(module, height):
+    result = module.validate([height] * 100)
+    assert result.valid, result.message
+    assert result.metrics["autoconvolution_ratio"] == pytest.approx(2)
+    assert not result.metrics["improves_bound"]
+
+
+def test_signed_zero_integral_rejected_even_at_large_scale():
+    assert not autocorr_signed_upper.validate([1e308] * 5 + [-1e308] * 5).valid
+
+
+def test_lattice_extreme_binary_denominator_preserves_length_and_volume():
+    basis = np.eye(12)
+    basis[0, 1] = 5e-324
+    result = lattice_packing_dim12.validate(basis.tolist())
+    assert result.valid, result.message
+    assert result.metrics["min_vector_length"] == result.metrics["covolume"] == 1
+
+
+def test_shortest_vector_can_be_a_combination_of_rows():
+    # Norm form 5(x²+y²) + 6xy has minimum 4, attained at (1,-1).
+    basis = np.array([[2., 1.], [2., -1.]])
+    # Row difference is (0,2), shorter than either row.
+    assert lattice_packing_dim12.shortest_vector_length(basis) == 2

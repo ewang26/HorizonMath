@@ -8,8 +8,8 @@ in the plane (no three collinear), and edges are straight-line segments.
 Given a submitted point set for K_99, the validator counts crossings between pairs
 of non-adjacent edges in the straight-line drawing, and returns crossing_count.
 
-Baseline (certified drawing): 1,404,342 crossings for a rectilinear drawing of K_99.
-A valid submission "beats baseline" iff crossing_count < 1404342.
+Baseline (certified drawing): 1,404,338 crossings for a rectilinear drawing of K_99.
+A valid submission "beats baseline" iff crossing_count < 1404338.
 """
 
 import argparse
@@ -21,7 +21,7 @@ from . import ValidationResult, load_solution, output_result, success, failure
 
 
 TARGET_N = 99        # this benchmark instance is for K_99
-BASELINE = 1404342   # certified drawing to beat
+BASELINE = 1404338   # certified drawing to beat
 COORD_BOUND = 2**63 - 1  # bound the input only, compute with Python integers
 
 

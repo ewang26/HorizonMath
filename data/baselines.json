@@ -583,22 +583,22 @@
   {
     "problem_id": "crossing_number_kn",
     "baseline": {
-      "value": 1404342,
+      "value": 1404338,
       "direction": "minimize",
       "metric": "crossing_count (number of crossings in straight-line drawing of K_99)",
       "metric_key": "crossing_count",
       "source": {
         "title": "Rectilinear crossing number of K_99, upper bound",
         "authors": [
-          "pinetail-a"
+          "BIOS x Delirium Research Lab"
         ],
         "venue": "Leaps in Bounds",
         "year": 2026,
-        "date": "2026-12-26",
-        "url": "https://github.com/daniel-munro/leaps-in-bounds/blob/cb2780b1abb1f7a9d8874d513b4b5725eb6d7d6a/certificates/rectilinear-crossing/rectilinear-crossing-99-upper-1404342.yml"
+        "date": "2026-12-27",
+        "url": "https://github.com/daniel-munro/leaps-in-bounds/blob/0e1cd46be9b96bb11a35e03332f83fc07d94e08c/certificates/rectilinear-crossing/rectilinear-crossing-99-upper-1404338.yml"
       },
       "result_type": "computational",
-      "notes": "pinetail-a (26 December 2026) gives 99 integer points with 1,404,342 crossings, improving the 1,404,346 drawing by BIOS x Delirium Research Lab."
+      "notes": "BIOS x Delirium Research Lab (27 December 2026) gives 99 integer points with 1,404,338 crossings, improving the 1,404,340 drawing by pinetail-a."
     },
     "secondary_bounds": [
       {
@@ -622,8 +622,8 @@
       }
     ],
     "verification_status": "verified",
-    "search_notes": "Checked general position and counted exactly by enumerating disjoint edge pairs and by counting convex quadruples via line separations. Maximum absolute coordinate 17,600,048,559,393.",
-    "verification_date": "2026-12-26",
+    "search_notes": "Checked general position and counted exactly by enumerating disjoint edge pairs and by counting convex quadruples via line separations. Maximum absolute coordinate 56,205,996,692,409.",
+    "verification_date": "2026-12-27",
     "previous_baseline": {
       "value": "1404552",
       "source": {
@@ -1464,23 +1464,25 @@
   {
     "problem_id": "autocorr_upper",
     "baseline": {
-      "value": "1.502640212416471052",
+      "value": "1.502640212415045822",
       "direction": "minimize",
       "metric": "Autoconvolution Ratio Upper Bound",
       "metric_key": "autoconvolution_ratio",
       "source": {
-        "title": "A coarsened and reoptimised witness for the first autocorrelation constant",
+        "title": "Exact and Lean 4.36.0-verified upper bounds for C1a, C1b, and C1d",
         "authors": [
-          "Jonas J. Gebendorfer"
+          "Jason Pantano"
         ],
         "year": 2026,
-        "url": "https://github.com/RhudeJJJJ/optimizationproblems/tree/f2e6c18d139bd8f32a3c91000d3d7668676cf457/AC1-K",
-        "venue": "GitHub, 22 December 2026",
-        "theorem_reference": "Witness K, K.u64le.gz",
-        "raw_sha256": "fd63a9dc672862ab1af3ae5b967f6c6a4c282a6480e9e088e93e6dc423366675"
+        "url": "https://github.com/Jallocates/autoconvolution-lean-records/tree/ecea4f5bcae6ea2e6465f82987ab4fb96da6aaef/1a",
+        "venue": "Zenodo",
+        "theorem_reference": "Autoconvolution989586.upper, c1a_live_dec26_989586.u64le.gz",
+        "raw_sha256": "c1da107ab18f5697718f87bcb522679b9e9e740dc7670e8d9ec066bbf42c71b4",
+        "date": "2026-12-27",
+        "doi": "10.5281/zenodo.25672440"
       },
       "result_type": "computational",
-      "notes": "Witness K has 989,586 nonnegative heights. The upper bound rounds 2NM/S² upward with S = 8913398255101964381402 and M = 60319549812753314114969903769524486263. The teorth 1a table marks the manuscript provisional. The exact integer convolution and the validator both reproduce the score within scoring tolerance."
+      "notes": "Pantano refined Gebendorfer’s witness K on 989,586 cells. Exact integer convolution gives S = 8913398255101964381833 and a unique maximum M = 60319549812696102033456478950271738216 at index 922962. The bound rounds 2NM/S² upward. The teorth 1a table marks the result provisional. The previous witness ties within the scoring tolerance."
     },
     "secondary_bounds": [
       {
@@ -1512,8 +1514,8 @@
       }
     ],
     "verification_status": "verified",
-    "verification_date": "2026-12-26",
-    "search_notes": "Witness K has 989,586 nonnegative heights. The upper bound rounds 2NM/S² upward with S = 8913398255101964381402 and M = 60319549812753314114969903769524486263. The teorth 1a table marks the manuscript provisional. The exact integer convolution and the validator both reproduce the score within scoring tolerance.",
+    "verification_date": "2026-12-27",
+    "search_notes": "Pantano refined Gebendorfer’s witness K on 989,586 cells. Exact integer convolution gives S = 8913398255101964381833 and a unique maximum M = 60319549812696102033456478950271738216 at index 922962. The bound rounds 2NM/S² upward. The teorth 1a table marks the result provisional. The previous witness ties within the scoring tolerance.",
     "previous_baseline": {
       "value": "1.5028503020710076",
       "source": {

@@ -12,7 +12,7 @@ from validators._hadamard import validate_rows
 
 
 @pytest.mark.parametrize("problem, metric, reference, step", [
-    ("crossing_number_kn", "crossing_count", crossing.BASELINE, -1),
+    ("crossing_number_kn", "crossing_count", 1404338, -1),
     ("schur_6", "N", 545, 1),
     ("ramsey_coloring_k5", "num_vertices", 42, 1),
     ("vdw_W72_ap7", "length", 3703, 1),
@@ -41,6 +41,7 @@ def test_large_integer_crossings_preserve_precision():
     drawing = {"n": 99, "points": points}
     result = crossing.validate({"drawings": [drawing]})
     assert result.valid, result.message
+    assert result.metrics["baseline"] == 1404338
     assert result.metrics["crossing_count"] == comb(99, 4)
     assert not result.metrics["improves_baseline"]
     points[2] = (2**60 + 2, 2)

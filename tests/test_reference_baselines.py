@@ -71,7 +71,7 @@ def test_merit_reference_is_a_tie():
     ("kissing_number_dim11", 593, 604),
     ("elliptic_curve_rank_30", 29, 32),
     ("keich_thin_triangles_128", 0.1148103258186177, 0.10673456419616238),
-    ("autocorr_upper", 1.5028503020710076, 1.502640212416471052),
+    ("autocorr_upper", 1.5028503020710076, 1.502640212415045822),
     ("autocorr_signed_upper", 1.4545548626983325, 1.4483102067319116),
 ])
 def test_updated_target_controls_the_score(problem, original, newer):
