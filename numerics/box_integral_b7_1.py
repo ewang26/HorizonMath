@@ -1,7 +1,7 @@
 from mpmath import mp
 
 
-mp.dps = 110
+REFERENCE_DIGITS = 110
 
 
 def _poly_mul(a, b, degree):
@@ -55,7 +55,7 @@ def compute():
     # The endpoint transformation is smooth, but high-order quadrature loses
     # more guard digits than a typical finite-interval integral. Keep a large
     # precision margin so all 110 reported digits are stable.
-    with mp.workdps(mp.dps + 130):
+    with mp.workdps(max(mp.dps, REFERENCE_DIGITS) + 130):
         sqrtpi = mp.sqrt(mp.pi)
         dimension = 7
 
@@ -119,4 +119,4 @@ def compute():
 
 
 if __name__ == "__main__":
-    print(str(compute()))
+    print(mp.nstr(compute(), REFERENCE_DIGITS))

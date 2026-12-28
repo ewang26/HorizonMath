@@ -1,7 +1,7 @@
 from mpmath import mp
 
 
-mp.dps = 110
+REFERENCE_DIGITS = 110
 
 
 def compute():
@@ -58,4 +58,4 @@ def compute():
 
 
 if __name__ == "__main__":
-    print(str(compute()))
+    print(mp.nstr(compute(), REFERENCE_DIGITS))
