@@ -84,3 +84,24 @@ The independent comparison now uses **3.41783** for the limsup. [Du’s theorem]
 - `inverse_galois_suzuki` is solved by [Biallas](https://doi.org/10.5281/zenodo.22730384). Checked both [monic field models](https://github.com/sebastianbiallas/sz8-over-q/tree/1fec485dad123e41af9f5260de2270e452a2ba28/data) for irreducibility, square discriminants and reduction types 13⁵ and 1²7⁹. The accompanying Lean proof covers the specialization at s = 0. The printed 43-digit model uses s = 1.
 - For both Galois tasks, group identification of the reference fields relies on the cited proofs. Local checks did not rebuild Lean or run Magma. The validators check exact root-field isomorphism, which implies isomorphic normal closures. Other fields use GAP for M23 or optional Magma with GaloisProof for Sz(8). These computations may time out.
 - No new construction was found for `pte_ideal_size_11` or `euler_sum_of_powers_k6`. The [restricted PTE work](https://github.com/u5n/pte-reciprocal-curves) and [sixth-power searches](https://github.com/harrykane8816627373-cell/euler6-research) do not settle the respective existence questions.
+
+## Follow-up on 28 December 2026
+
+### Closed-form questions
+
+Three calibration prompts described known evaluations as open. The published evaluations agree with all stored digits (109 for the Watson integral and 110 for the other two).
+
+- [Borwein, Broadhurst and Kamnitzer, Theorem 1](https://arxiv.org/pdf/hep-th/0004153#page=5) evaluates the nonalternating central binomial sum S(5).
+- [Rogers, Wan and Zucker, equations (1) and (2)](https://arxiv.org/pdf/1303.2259#page=1) evaluate the cube of the complementary elliptic integral and relate its integral to the requested moment by a factor of 10/3.
+- [Zhou, equations (2.1.1)–(2.1.2) and Proposition 2.2.1](https://arxiv.org/pdf/1801.02182#page=4) gives the hypergeometric evaluation of the four-dimensional Watson integral. At x = 1 the factor 1/4 outside Zhou’s integral cancels the factor 1/4 in its denominator. The benchmark value is thus 3/(4π⁴) times the sunrise amplitude in (2.2.1). Near the origin the radial integrand scales as r^(d−3), so the displayed integral diverges in dimensions one and two.
+
+[Borwein, Chan and Crandall](https://doi.org/10.1080/10586458.2010.10390634) cover the five-dimensional calibration case and even six-dimensional moments. Two later submissions address the first moments.
+
+- [Issue 13](https://github.com/ewang26/HorizonMath/issues/13) links [Agrawal’s six-dimensional candidate](https://github.com/aagrawal01/math/blob/5748c4bd75d96bc5246ddaf8884e4fd240d8dd3e/horizonmath_b6_proposed_solution.py). Its value agrees with all 91 stored significant digits, which form a truncated prefix.
+- [Issue 17](https://github.com/ewang26/HorizonMath/issues/17) gives the seven-dimensional candidate from [version 1.6, Corollary 8.2](https://github.com/ShallowsRoaming/odd-moments-box-integrals/tree/v1.6). Its value agrees with the reference to 100 significant digits.
+
+Both comparisons come from replaying the submitted expressions. Independent numerical integration checks the reference values. The proofs and branch certificates still require mathematical review. Both questions retain their difficulty labels and numerical targets.
+
+### Construction certificates
+
+The [latest triangle data in issue 16](https://github.com/user-attachments/files/34893960/keich_thin_triangles_128.json) pass the exact area check at 0.10675138995168142. The current target of 0.10673456419616238 is smaller. Both original Ramsey JSON certificates in [the same issue](https://github.com/ewang26/HorizonMath/issues/16) fail the main inequality check on the analytic small-λ interval. The later continuous iteration uses a different certificate format and was not evaluated here. The restricted comparison remains 3.7992.
