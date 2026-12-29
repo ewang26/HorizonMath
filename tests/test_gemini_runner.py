@@ -55,3 +55,18 @@ def test_resume_rejects_conflicting_model(tmp_path, monkeypatch, override):
         main()
     assert exit_info.value.code == 2
     assert not (tmp_path / "prompts.jsonl").exists()
+
+
+@pytest.mark.parametrize("mode", ["ground_truth_computable", "benchmark_best_known", "new_construction"])
+def test_instructions_follow_evaluation_mode(mode):
+    problem = {"id": "test", "prompt": "Example", "evaluation_mode": mode}
+    with patch("run_benchmark.genai.Client") as client:
+        generate = client.return_value.models.generate_content
+        generate.return_value.text = "def proposed_solution(): return 1"
+        generate.return_value.usage_metadata = None
+        run_single_problem(problem, 0, "gemini", "gemini-4-neon")
+
+    instructions = generate.call_args.kwargs["config"].system_instruction
+    assert "proposed_solution" in instructions
+    assert ("closed-form" in instructions) == (mode == "ground_truth_computable")
+    assert ("strictly improves" in instructions) == (mode == "benchmark_best_known")

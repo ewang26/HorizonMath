@@ -1,0 +1,322 @@
+[
+  {
+    "id": "witt_octad_pack",
+    "prompt": "**Pack more than 100 disjoint octad systems**\n\nConstruct at least 101 permutations of 0 through 23 whose images of the following block family are pairwise disjoint as families. Blocks in different families may intersect in points, but the same eight-element set may never occur twice.\n\nWork modulo 2. For each polynomial f of degree at most 11, including zero, form f(x)(1+x+x⁵+x⁶+x⁷+x⁹+x¹¹) by ordinary multiplication. Write its coefficients in positions 0 through 22 in ascending order, padding with zeros. Put the sum of those bits modulo 2 in position 23. If exactly eight bits are one, their positions form a block. This gives 759 blocks.\n\nThe verifier accepts lists of 1 to 150 permutations for comparison, each a list of 24 integers. A row p sends every block B to the set of p[j] for j in B.\n\n**Scoring** — Maximize number of systems. The reference value is 100. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"permutations\": permutations}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.23473",
+    "source_note": "Araya and Harada, Theorem 1(i) and Table 4. Applying the 100 published permutations to the extended Golay design gives disjoint families of 759 octads.",
+    "baseline_value": 100
+  },
+  {
+    "id": "avoid_regular_six",
+    "prompt": "**Avoid regular induced graphs on six vertices**\n\nFind a graph with at least 28 vertices such that, in every subset of exactly six vertices, at least two vertices have different numbers of neighbors within that subset. This forbids all common degrees from zero through five. Larger subsets are unrestricted. Use a simple undirected graph on vertices 0 through n−1. Give each edge once as a list [u, v] of distinct vertices, in either order. The verifier handles 1 ≤ n ≤ 32.\n\n**Scoring** — Maximize number of vertices. The reference value is 27. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.14762",
+    "source_note": "Dyson, Theorem 11.6, and Dyson and McKay, §5. The bounds 28 ≤ N₆ ≤ 52 give a 27-vertex construction. The score counts constructed vertices.",
+    "reference_url": "https://arxiv.org/abs/2604.08215",
+    "baseline_value": 27
+  },
+  {
+    "id": "soltes_quartic",
+    "prompt": "**Preserve the total graph distance after more than four fifths of vertex deletions**\n\nFind a connected graph with 5 ≤ n ≤ 4000 and degree exactly four at every vertex. Use a simple undirected graph on vertices 0 through n−1. Give each edge once as a list [u, v] of distinct vertices, in either order. Let W be the sum of shortest-path lengths in edges over all unordered pairs of distinct vertices. For each vertex v independently, remove it and its incident edges from the original graph. Count v if the remaining graph is connected and its own distance sum over the remaining pairs equals W. The score is the count divided by n. Require more than 4/5.\n\nYou may supply `automorphisms`, a list of up to 16 permutations of the vertices. Each permutation p must list the integers from 0 through n−1 once each and map every edge to an edge. Identify each v with p[v] for every supplied permutation and take the equivalence closure. Let r be the number of resulting classes. With no permutations r = n. Require n²(1+r) ≤ 32000000. Deletions in the same class have equal distance sums. Use an empty list or omit the field when no permutations are needed.\n\n**Scoring** — Maximize fraction of qualifying vertices. The reference value is 0.8. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges, \"automorphisms\": automorphisms}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2611.09416",
+    "source_note": "Dobrynin, Proposition 1. The graph has 2400 vertices and 1920 successful deletions. The verifier can accelerate the count with checked symmetries.",
+    "baseline_value": 0.8
+  },
+  {
+    "id": "petersen_two_colors",
+    "prompt": "**Keep the Petersen graph out of both colors**\n\nColor all pairs of n vertices red or blue, with 22 ≤ n ≤ 24, so that neither color contains a Petersen graph. Use a simple undirected graph on vertices 0 through n−1. Give each edge once as a list [u, v] of distinct vertices, in either order. List only the red edges. Every other pair is blue. A forbidden copy consists of ten distinct vertices u₀,…,u₄,v₀,…,v₄ with the fifteen edges uᵢuᵢ₊₁, uᵢvᵢ and vᵢvᵢ₊₂ all the same color, using indices modulo five. Other pairs among the ten vertices have no restrictions. Comparison colorings may use 1 ≤ n ≤ 24.\n\n**Scoring** — Maximize number of vertices. The reference value is 21. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.06228",
+    "source_note": "McCarthy, Corollary 1.2. A 21-vertex coloring gives R(P,P) ≥ 22. The score counts constructed vertices.",
+    "baseline_value": 21
+  },
+  {
+    "id": "balanced_girth_five",
+    "prompt": "**Balanced degrees 11 and 14 at girth five**\n\nGive a connected simple undirected graph on n vertices labelled 0 through n−1, with 152 ≤ n ≤ 240. Exactly half of the vertices must have degree 11 and the other half degree 14. The shortest cycle must have length exactly five. In particular, exclude triangles and four-cycles and include at least one five-cycle. The degree classes need not be independent.\n\nReturn n and a list `edges` of pairs [u,v], listing each edge once in either order. Aim for fewer than 240 vertices.\n\n**Scoring** — Minimize number of vertices. The reference value is 240. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2604.22395v2",
+    "source_note": "Gabriela Araujo-Pardo and György Kiss, Corollary 5.8, give 152 ≤ n ≤ 240 for these balanced degrees. Problem 1 asks for sharper girth-five and girth-six results. The reference uses the punctured affine plane over F₁₁ and Petersen graphs on the twelve radial classes of ten points.",
+    "baseline_value": 240
+  },
+  {
+    "id": "domino_fractional_seven",
+    "prompt": "**A lighter fractional partition of the seventh Domino power**\n\nConstruct a fractional biclique partition of a bipartite graph. Each side is a separate copy of the integers 0 through 2186, written in base three with exactly seven digits including leading zeros. A left vertex x and right vertex y are adjacent if no coordinate has (xᵢ,yᵢ) equal to (0,0) or (2,2). A biclique is a pair of nonempty subsets of the two sides with every possible edge between them. In a fractional partition the sum of the weights of all bicliques containing each edge must be exactly one.\n\nUse the following compressed representation. Return a common positive integer denominator and a list `blocks` of 1 through 120 triples [p,rows,columns]. Each of rows and columns is a nonempty list of distinct vertex labels on its respective side. They must form a biclique. Each numerator p and the denominator must lie between 1 and 10^800 inclusive.\n\nEach triple contributes total weight p/denominator, spread equally over all 7! × 2^7 transformations of its biclique, counting repetitions. Each transformation permutes coordinates identically on both sides, then swaps digits 0 and 2 on both sides in any subset of the seven coordinates. This defines an explicit weighted list of bicliques. Contributions from different triples add.\n\nEquivalently, group edges by the three counts of coordinates with digit 1 only on the left, only on the right, or on both sides, respectively. For each group, the sum over triples of p times the number of edges of that group in rows × columns must equal the denominator times the number of edges of that group in the whole graph.\n\nLet W be the sum of the numerators divided by the denominator. The score is ⌈10^9 W⌉. A strict improvement requires W ≤ 407.854645320.\n\n**Scoring** — Minimize total weight in billionths rounded up. The reference value is 407854645321. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"denominator\": denominator, \"blocks\": blocks}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.13174v1",
+    "source_note": "Lea Herrmann and Andreas Karrenbauer, Figure 1 and Table 2. They report a gap for the seventh power. Their numerical supplement [10], resultK7.txt at f4154418b98519032a874e4285624a7bd49991dd, gives a rational upper bound of approximately 407.8546453203716. Its 119 positive terms verify exactly after symmetry averaging. The score rounds the weight up in units of 10⁻⁹.",
+    "baseline_value": 407854645321
+  },
+  {
+    "id": "neighbourly_simplices_four",
+    "prompt": "**Pairwise neighbourly simplices in four dimensions**\n\nGive a list `simplices` of 2 to 23 nondegenerate 4-simplices in Euclidean four-space. Each simplex is the closed convex hull of five affinely independent vertices. For every two different list entries, the intersection of their simplices must have affine dimension exactly three. The intersection need not be an entire facet. It must contain four affinely independent points and no five affinely independent points.\n\nEncode each simplex as a list of five vertices. Each vertex is a list [x,y,z,t,w] of integers of absolute value at most 10^50, with w positive, representing (x/w,y/w,z/w,t/w). Aim for at least 19 simplices.\n\n**Scoring** — Maximize number of simplices. The reference value is 18. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"simplices\": simplices}\n```",
+    "output_type": "construction",
+    "domain": "discrete_geometry",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2611.35194v2",
+    "source_note": "Grytczuk, Kisielewicz and Przesławski, Theorems A and C and §8 question 1, give 18 ≤ S₄ ≤ 23. The reference uses the nine rational simplices in §3 and the two maps in Remark 4.5. The challenge asks for a larger rational family within the coordinate cap.",
+    "baseline_value": 18
+  },
+  {
+    "id": "coin_cycle_seven",
+    "prompt": "**Seven cyclic wins on independent coin streams**\n\nReturn a list `words` of seven binary strings of a common length n from 1 to 36 and integers numerator and denominator with 1 ≤ numerator < denominator ≤ 10^50. Use the same bias p = numerator/denominator in [0.01,0.99] throughout. Each string has its own independent infinite stream of independent tosses, with probability p of a 1 on every toss. Let Tᵢ be the index, starting at 1, of the toss completing the first contiguous occurrence of words[i] in its stream.\n\nFor every i from 0 to 6, with j = (i+1) mod 7, require P(Tᵢ < Tⱼ) > P(Tᵢ > Tⱼ). Simultaneous finishes contribute equally to both players. The seven profiles must be pairwise distinct. A profile is the set of all pairs (k,h) for 1 ≤ k ≤ n such that the first k bits equal the last k bits and exactly h of those k bits are 1. Include the entire word, even when there are shorter matches.\n\nThe verifier certifies each strict inequality using an exact integer error bound. A difference of probabilities above 10^(-100) suffices for certification. Smaller advantages earn credit only when the verifier also certifies their sign. Aim for n below 36.\n\n**Scoring** — Minimize common word length. The reference value is 36. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"words\": words, \"numerator\": numerator, \"denominator\": denominator}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.33153v1",
+    "source_note": "Søren Riis, §§1–2, 4 and 14 question 4, gives 34 ≤ N₇ ≤ 36 and asks whether 34 or 35 bits suffice. The test realizes the 36-bit profiles with a rational bias. The verifier checks a seven-word cycle with seven distinct profiles and restricts the bias to the specified rationals.",
+    "baseline_value": 36
+  },
+  {
+    "id": "cubic_cycle_gap",
+    "prompt": "**Avoid three specified cycle lengths in a small cubic graph**\n\nFind a connected graph with 4 ≤ n ≤ 76, exactly three neighbors at every vertex, and no simple cycle of length 4, 8 or 16. Use a simple undirected graph on vertices 0 through n−1. Give each edge once as a list [u, v] of distinct vertices, in either order. A cycle uses distinct vertices and closes back to the first vertex. It counts even when there are additional edges between its vertices. Other cycle lengths are unrestricted.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2609.04686",
+    "source_note": "Garcia discusses a 78-vertex upper bound for avoiding 4, 8 and 16. This search requires a connected cubic graph. Longer powers of two are allowed.",
+    "reference_url": "https://arxiv.org/abs/2609.28594"
+  },
+  {
+    "id": "adjacent_piles_24",
+    "prompt": "**Reverse 24 double piles at the counting bound**\n\nThere are 24 ordered piles numbered 0 through 23, each with two slots numbered 0 and 1. Initially both slots of pile j hold cards labeled j. Return 1 to 376 moves applied in list order. A move [i,a,b], with 0 ≤ i ≤ 22 and a,b in {0,1}, exchanges the current card in slot a of pile i with the current card in slot b of pile i+1. No other slot changes. At the end both slots of pile j must hold label 23−j for all j.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"moves\": moves}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.11309",
+    "source_note": "Strehler identifies 24 as the first outstanding case. The lower bound ceil(n(2n−1)/3) gives 376."
+  },
+  {
+    "id": "binary_lines_8",
+    "prompt": "**Use five colors on the nonzero binary eight-vectors**\n\nGive a string of 255 digits over 01234. Character j−1, counting from index zero, colors the eight-bit vector representing j, for 1 ≤ j ≤ 255. For all distinct nonzero vectors x,y, the colors of x, y and their bitwise XOR must not all agree. Using fewer than five colors is allowed.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"colors\": colors}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2512.01760",
+    "source_note": "Bishnoi et al., Problem 1. The bounds for dimension eight allow five or six colors. This asks for five.",
+    "reference_url": "https://arxiv.org/abs/2607.17263"
+  },
+  {
+    "id": "anonymous_row_five",
+    "prompt": "**Recover a seating from three anonymous symbols**\n\nFive distinct people numbered 0 through 4 sit in an unknown left-to-right order. Each knows their own identity, the identities of their immediate left and right neighbors (use 5 for a missing neighbor), and a shared left-to-right direction. Nobody is told their seat index. Simultaneously each writes one symbol from {0,1,2}. Everyone then learns just the three total symbol counts.\n\nGive fixed deterministic rules as a 5 × 6 × 6 array of integers from 0 through 2. Entry rules[p][l][r] is the symbol person p writes on seeing left neighbor l and right neighbor r. Fill unreachable entries with any allowed symbol. For each p the triple consisting of l, r and the vector of public counts must distinguish all 120 possible seating orders. Reflections are different orders.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"rules\": rules}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2610.33032",
+    "source_note": "Khovanova and Knop, Question 12. Three symbols suffice with labeled seats. This instance has no seat labels."
+  },
+  {
+    "id": "elementary_squares_five",
+    "prompt": "**Five integers with square elementary symmetric sums**\n\nFind five pairwise distinct positive integers x₁,…,x₅. For every k from 1 through 5, form the sum over all k-element subsets of {1,2,3,4,5} of the product of the xᵢ with indices in that subset. Each of these five sums must be an integer square. Equivalently, every coefficient of the polynomial ∏ᵢ(1+xᵢt) must be a square. Return the five integers in any order.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"values\": values}\n```",
+    "output_type": "construction",
+    "domain": "number_theory",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2611.29568",
+    "source_note": "Choudhry, §3, asks about sets with more than four elements. Here we require five distinct positive integers."
+  },
+  {
+    "id": "odd_moments_nine",
+    "prompt": "**A third primitive reflection pair with nine terms**\n\nFind nine nonzero signed integers x₁,…,x₉ with pairwise distinct absolute values. For each exponent k in {1,3,5,7} require x₁ᵏ + ⋯ + x₉ᵏ = 0. The nine absolute values must have greatest common divisor 1 and maximum strictly greater than 10000. These conditions exclude the two known primitive solutions and their rescalings. Return the nine integers in any order.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"values\": values}\n```",
+    "output_type": "construction",
+    "domain": "number_theory",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.08505",
+    "source_note": "Mossinghoff, equation (1), Theorem 1 and §6 question 1. The two solutions of Letac are the only primitive symmetric ones through height 10000. A common scaling does not count."
+  },
+  {
+    "id": "resistance_irregular",
+    "prompt": "**Equal resistance sums with unequal degrees**\n\nConstruct a simple undirected graph with 13 ≤ n ≤ 16, on vertices 0 through n−1. Give n and a list of edges [u,v], each listed once in either order. Require connectivity and at least two different vertex degrees. Assign one ohm to each edge. The sum of the effective resistances from vertex i to all vertices must be exactly the same for every i.\n\nExplicitly, form the Laplacian L with degrees on the diagonal, −1 for adjacent pairs and 0 elsewhere. Delete the last row and column, invert the remaining matrix, and append a zero row and column to obtain B. The effective resistance between i and j is B[i,i] + B[j,j] − 2B[i,j]. Minimize n.\n\n**Scoring** — Minimize number of vertices. The reference value is 16. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2611.21670v1",
+    "source_note": "Khan and Haidar, §8, open question 1. Proposition 3.4 and Theorem B put the minimum in [13,16]. The 16-vertex F(4) of Definition 4.3 has degrees 6 and 7 and equal resistance sums, checked by exact rational inversion.",
+    "baseline_value": 16
+  },
+  {
+    "id": "external_bisection_gap",
+    "prompt": "**A low-degree regular obstruction to weakly external bisections**\n\nConstruct a simple undirected graph with 13 ≤ n ≤ 38, on vertices 0 through n−1. Give n and a list of edges [u,v], each listed once in either order. Every vertex must have the same degree d, with 6 ≤ d ≤ 9. A bisection partitions all vertices into two classes whose sizes differ by at most one. In every bisection there must be at least one vertex with strictly fewer than floor(d/2) neighbors in the opposite class.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.27709v1",
+    "source_note": "Shapko, Yurov, Iarochkin, Mamleev and Solganik, §8, External bisections, first paragraph. Their smallest degree is 10 (Remark 4.5), and Appendix A excludes orders through 12, 12, 14 and 14 for degrees 6, 7, 8 and 9. We restrict the search to at most the order of their degree-10 example. This uses the weakly external threshold of §4, distinct from the weaker one in Question 8.7."
+  },
+  {
+    "id": "folkman_j5_233",
+    "prompt": "**A smaller vertex Folkman graph for (2,3,3) avoiding a nearly complete five-set**\n\nConstruct a simple undirected graph with 15 ≤ n ≤ 17, on vertices 0 through n−1. Give n and a list of edges [u,v], each listed once in either order. Every set of five vertices must span at most eight edges. For every coloring of the vertices red, blue or green, at least one of these must occur — two adjacent red vertices, three pairwise adjacent blue vertices, or three pairwise adjacent green vertices. Colors may be unused.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2605.16542v1",
+    "source_note": "Hassan, Radziszowski and Van Overberghe, Table 1 and §§4.3.1 and 4.4. The vertex Folkman number Fᵥ(2,3,3; J₅) is bounded between 15 and 18. The upper witness appears in Table 4 as HoG 51278. Any accepted graph lowers that upper bound."
+  },
+  {
+    "id": "stepwise_girth_eight",
+    "prompt": "**A smaller graph of girth at least eight with adjacent transmissions one apart**\n\nConstruct a simple undirected graph with 8 ≤ n ≤ 399, on vertices 0 through n−1. Give n and a list of edges [u,v], each listed once in either order. The graph must be connected, contain a cycle and have no simple cycle of length less than eight. Define the transmission of a vertex as the sum of its shortest-path distances in edges to all vertices. The absolute difference of the two transmissions on every edge must be exactly one. Minimize n.\n\n**Scoring** — Minimize number of vertices. The reference value is 399. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"edges\": edges}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.31205v1",
+    "source_note": "Dobrynin, §2, Proposition 1 and Table 1. The graph P₃₉₉ has girth eight, with 228 transmissions of 2711 and 171 of 2712. We reconstruct this graph from the subdivided K₃,₃ blocks and verify those counts. The new target is a smaller example, independent of the original girth conjecture already disproved there.",
+    "baseline_value": 399
+  },
+  {
+    "id": "planar_digirth_feedback",
+    "prompt": "**A planar orientation exceeding the digirth bound for feedback vertex sets**\n\nConstruct an oriented graph on vertices 0 through n−1, with 4 ≤ n ≤ 26. Return n and the list of m arcs [u,v] directed from u to v. Loops, duplicate arcs and pairs of opposite arcs are forbidden. The underlying undirected graph must be planar.\n\nThere must be a directed cycle. Write g for the length of a shortest directed cycle and require g ≥ 4. Deleting any set of at most floor((2n+m)/(3g)) vertices and all incident arcs must leave a directed cycle. Equivalently, if f is the fewest vertices whose deletion makes the graph acyclic, require 3gf > 2n+m.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"n\": n, \"arcs\": arcs}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2607.13895v1",
+    "source_note": "Dreyer, §4, Conjecture 25. Corollary 9 handles digirth three. For larger digirth we seek a strict counterexample, restricting order to 26 for exhaustive verification."
+  },
+  {
+    "id": "kirkman_large_57",
+    "prompt": "**Partition all triples on 57 points into resolved systems**\n\nUse points 0 through 56. Return systems, a list of 55 systems. Each system is a list of 28 parallel classes. Encode each class by a flat permutation of all 57 points, grouped from left to right in consecutive groups of three. Those 19 groups are unordered triples.\n\nWithin each system every unordered pair of distinct points must occur together in exactly one triple. Across all systems every unordered triple of distinct points must occur exactly once. The order of triples, classes and systems is immaterial.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"systems\": systems}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2607.21521v1",
+    "source_note": "Wang, §4. The smallest two remaining orders for a large set of Kirkman triple systems are 57 and 87. The target here is the first."
+  },
+  {
+    "id": "cube_determinant_gap",
+    "prompt": "**A matrix and its entrywise cube with determinant one**\n\nConstruct a square integer matrix M of any order n from 3 through 9, inclusive. Give matrix as a list of n rows of n integers each. Every entry must be at least 2. Require det(M) = 1 and det(C) = 1, where C[i,j] = M[i,j]³. Cubing acts separately on each entry. Both determinants are signed.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"matrix\": matrix}\n```",
+    "output_type": "construction",
+    "domain": "number_theory",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2610.14546v1",
+    "source_note": "Li, Wang, Ye and Zaharescu, equation (1.1), Theorem 1.1 and §9. They construct positive solutions for all orders at least 10, rule out orders 1 and 2, and explicitly leave orders 3 through 9 open."
+  },
+  {
+    "id": "eliahou_depth_four",
+    "prompt": "**A negative adjusted Eliahou number at depth four**\n\nGive left as a binary string of length c with 1 ≤ c ≤ 16384, indexed from 0. Let L consist of all indices of ones, and let S consist of L together with every integer at least c. Require 0 in L, c−1 outside L, and S closed under addition. Let m be the least positive element of S. Require 3m < c ≤ 4m. This makes S a numerical semigroup of conductor c and depth four.\n\nAn element is decomposable if it is the sum of two positive elements of S, possibly equal. Let p count the positive elements of L that are not decomposable, and let d count the distinct decomposable integers from c through c+m−1 inclusive. Set W₀ = p·|L| − 4d + 4m − c and A = m − d. Construct S with W₀ + A < 0. Include zero in |L|.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"left\": left}\n```",
+    "output_type": "construction",
+    "domain": "number_theory",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.31370v1",
+    "source_note": "Marashdeh, §2 and §6, Conjecture 6.2. The strengthened inequality W₀ + A ≥ 0 is open in general at depth four. Proposition 2.1 gives the different Wilf expression W₀ + A(|L|−4). The conductor cap limits certificate size."
+  },
+  {
+    "id": "dominant_transversal_11",
+    "prompt": "**A dominant transversal of order eleven**\n\nGive square as 11 rows of 11 integers each, with every row and every column a permutation of 0 through 10. Index rows and columns from 0. A transversal consists of eleven cells having pairwise distinct rows, pairwise distinct columns and pairwise distinct entries.\n\nGive columns as a permutation of 0 through 10. The cells (i, columns[i]) must form a transversal that shares at least one cell with every transversal of square. Sharing a cell means choosing the same column in the same row.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"square\": square, \"columns\": columns}\n```",
+    "output_type": "construction",
+    "domain": "combinatorics",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2607.17547v2",
+    "source_note": "Ghafari and Wanless, §5 Question 1 and §6. They report unsuccessful searches at orders 11 and 15. Open Math Agents formalizes their solved dominant-transversal result for 5, 7 and orders ≥ 8 outside the class 3 modulo 4. That result explicitly excludes 11."
+  },
+  {
+    "id": "borwein_degree_119",
+    "prompt": "**A degree-119 Borwein multiple of Lehmer’s polynomial cubed**\n\nLet L(x) = x^10 + x^9 − x^7 − x^6 − x^5 − x^4 − x^3 + x + 1. Give coefficients as a list of exactly 120 integers a₀ through a₁₁₉ in ascending order of exponent. Each must be −1, 0 or 1, and both a₀ and a₁₁₉ must be nonzero.\n\nConstruct Q(x) = ∑_{j=0}^{119} aⱼ x^j such that Q(x) = L(x)^3 H(x) for some polynomial H with integer coefficients. No symmetry constraint is imposed.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"coefficients\": coefficients}\n```",
+    "output_type": "construction",
+    "domain": "number_theory",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2611.18323v1",
+    "source_note": "El Otmani, Idris and Sac-Épée, equation (1) and §4, p. 8. The unrestricted spectrum for L³ is settled through degree 118. Degree 119 is the first of the 55 degrees they explicitly leave unresolved. The symmetry-restricted searches through degree 150 do not settle this question."
+  },
+  {
+    "id": "box_zero_sum",
+    "prompt": "**A long minimal zero-sum sequence on at least four distinct points**\n\nChoose an integer m from 3 through 10. Define q as the smallest member of {2,3,5} that does not divide m. Give points as a list of N integer pairs [x,y] with both coordinates between −m and m inclusive. Repetitions are allowed, but at least four distinct pairs must occur. Require 4m² − q ≤ N ≤ 400.\n\nRequire that all N pairs sum coordinatewise to (0,0) and that no nonempty proper subset of the N list positions has sum (0,0). Subsets need not be consecutive. Sums are taken over the integers. Support sizes four and five have already been ruled out.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"m\": m, \"points\": points}\n```",
+    "output_type": "construction",
+    "domain": "number_theory",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2610.16562v1",
+    "source_note": "Girard and Plagne, Theorem 1 and Conjecture 1. They attain 4m²−q(m) with three distinct points. A sequence on at least four points at that length or longer refutes their joint maximality and uniqueness conjecture. The finite caps limit verification work. AFTD has ruled out support sizes four and five. Any successful sequence must therefore use at least six distinct pairs.",
+    "reference_urls": [
+      "https://rainwangphy.github.io/aftd-platform/blog/2026-12-08-op-197/",
+      "https://rainwangphy.github.io/aftd-platform/d/davenport_square_five_support_exact_unpacked/"
+    ]
+  },
+  {
+    "id": "acute_four",
+    "prompt": "**An acute set in four dimensions**\n\nGive a list `points` of 3 to 16 distinct points in Euclidean four-space, each an integer list [x,y,z,w] with every coordinate between −10^100 and 10^100 inclusive. Every angle determined by three distinct points must be strictly less than 90 degrees. Equivalently, (p−q)·(r−q) > 0 for every ordered triple of different points p,q,r. Maximize the number of points.\n\n**Scoring** — Maximize number of points. The reference value is 9. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"points\": points}\n```",
+    "output_type": "construction",
+    "domain": "discrete_geometry",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.04183v1",
+    "source_note": "Gerencsér and Harangi, §1, equation (1), give 2^(d−1)+1 ≤ f(d) ≤ 2^d−1 for d ≥ 2. This gives 9 to 15 in dimension four. The new upper bound concerns large dimensions. An independently generated nine-point integer witness checks the lower endpoint. Strict inequalities permit rational perturbation and scaling before the coordinate cap.",
+    "baseline_value": 9
+  },
+  {
+    "id": "incomparable_cube",
+    "prompt": "**A smaller nontrivial cube tiling by incomparable boxes**\n\nTile [0,side]^3, for an integer side from 2 to 10, with at least two axis-parallel boxes. Give boxes as lists [x0,y0,z0,x1,y1,z1] of integer lower and upper corners in the cube with all three extents strictly positive. The closed boxes must cover the cube and their interiors must be pairwise disjoint. At least one box must have all three side lengths strictly less than side.\n\nSort the three lengths of each box in nondecreasing order. For any two boxes, the first sorted triple must exceed the second in at least one position and be smaller in at least one other position. This forbids fitting either box inside the other after permuting the axes, including an exact fit. Minimize side.\n\n**Scoring** — Minimize cube side length. The reference value is 10. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"side\": side, \"boxes\": boxes}\n```",
+    "output_type": "construction",
+    "domain": "discrete_geometry",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2609.19536v2",
+    "source_note": "Georgiou, §5, first item on Grosek’s question. Jepsen gave a seven-piece nontrivial tiling of the side-10 cube. Georgiou identifies whether a smaller cube works as apparently open. The search here permits any tile count and independently reconstructs a side-10 control.",
+    "baseline_value": 10
+  },
+  {
+    "id": "short_bicolored_wiring",
+    "prompt": "**A smaller two-color wiring with only monochromatic triangular faces**\n\nConstruct a simple Euclidean pseudoline arrangement as a wiring diagram. Give colors, a string of n letters R or B using both colors, with 3 ≤ n ≤ 64. Start with wires 1 through n from top to bottom, colored by the corresponding letters. Give swaps, a list of n(n−1)/2 integers. For each list value i, cross the wires now in positions i and i+1 counting from 1 at the top, keeping their original colors. Require 1 ≤ i < n. Each pair of wires must cross exactly once.\n\nEvery bounded triangular face must have three wires of one color. Equivalently, for each triple of wires, if on each of the three wires the crossings with the other two are consecutive in its own left-to-right list of crossings, the three colors must agree. Do not wrap the lists at the ends. Minimize n.\n\n**Scoring** — Minimize total number of wires. The reference value is 20. Only a strict improvement scores.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"colors\": colors, \"swaps\": swaps}\n```",
+    "output_type": "construction",
+    "domain": "discrete_geometry",
+    "evaluation_mode": "benchmark_best_known",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.33727v1",
+    "source_note": "Bhowmick, §§1–2 and Figure 1, supplies a 20-wire Euclidean example with 21 triangular faces, six red wires and fourteen blue. The proved optimality concerns the smaller color class, leaving minimization of the total number of wires separate. Each color needs at least six wires. This task asks for an improvement in total size.",
+    "baseline_value": 20
+  },
+  {
+    "id": "mixed_turning_code",
+    "prompt": "**A mixed turning code as frequent as all left turns**\n\nGive points, a list of n distinct planar integer pairs [x,y] with 5 ≤ n ≤ 15, no three collinear and all coordinates between −10^100 and 10^100 inclusive. Give code, a string of n−2 letters over L and R containing both letters.\n\nEach of the n! permutations of the points defines one directed path, allowing self-intersections. Read its consecutive triples p,q,r in order. Write L if (q_x−p_x)(r_y−p_y) − (q_y−p_y)(r_x−p_x) > 0 and R otherwise. The frequency of a string is the number of permutations giving exactly that string. Require the frequency of code to be at least the frequency of the all-L string of length n−2 on the same points.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"points\": points, \"code\": code}\n```",
+    "output_type": "construction",
+    "domain": "discrete_geometry",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2612.11185v1",
+    "source_note": "Antić, Elashmawi, Glišić, Saghafian, Tkadlec and Wenk, §4, Conjecture 4.2. Every mixed code is conjectured strictly less frequent than the two constant codes. Reversal pairs the constant frequencies. The authors report computational checks on small order types. The finite bounds here limit the exact subset computation."
+  },
+  {
+    "id": "blocked_conics",
+    "prompt": "**A two-color point set off every cubic with no monochromatic conic**\n\nGive points, a list of 10 to 26 distinct planar integer pairs [x,y] with all coordinates between −10^12 and 10^12 inclusive, and colors, a list of the same length whose entries are 0 or 1 with both values present. Entry i gives the color of point i.\n\nNo nonzero real polynomial in x,y of total degree at most three may vanish at every submitted point. For every nonzero real polynomial of total degree at most two whose zero set contains at least five of the points, its zero set must contain submitted points of both colors. This includes lines and reducible conics.\n\nEquivalently, the evaluation rows (1,x,y,x²,xy,y²,x³,x²y,xy²,y³) must have rank ten. For each five points of a single color the span of their first six entries (as five vectors in R^6) must contain the corresponding six-entry vector of some opposite-color point.\n\n**Output** — Define a zero-argument Python function returning a JSON-compatible dictionary. Use lists for arrays and exact integers for all integer fields. Boolean and floating-point values are invalid in those fields. Only the fields below are evaluated.\n\n```python\ndef proposed_solution():\n    # Construct the requested data here.\n    return {\"points\": points, \"colors\": colors}\n```",
+    "output_type": "construction",
+    "domain": "discrete_geometry",
+    "evaluation_mode": "new_construction",
+    "solvability": 3,
+    "source_url": "https://arxiv.org/abs/2602.17637v1",
+    "source_note": "Bhore and Swanepoel, §5, Question 5.2. Their preceding examples without a monochromatic conic lie on a cubic. This asks for a counterexample off every cubic with integer coordinates and bounded size. The rank test includes singular conics and five-point subsets that do not determine a unique conic."
+  }
+]

@@ -94,7 +94,7 @@ def compute_summary(evaluations: list[dict]) -> dict:
                 passed += 1
                 by_mode["new_construction"]["passed"] += 1
             else:
-                et = e.get("error_type", "unknown")
+                et = e.get("error_type") or "validation"
                 by_error_type[et] = by_error_type.get(et, 0) + 1
 
         elif mode == "benchmark":
@@ -102,13 +102,13 @@ def compute_summary(evaluations: list[dict]) -> dict:
             if e.get("valid"):
                 bc = e.get("baseline_comparison", {})
                 bc_r = bc.get("result", "no_baseline") if bc else "no_baseline"
-                if bc_r in ("beats_baseline", "no_baseline"):
+                if bc_r == "beats_baseline":
                     passed += 1
                     by_mode["benchmark_best_known"]["passed"] += 1
                 if bc_r in benchmark_results:
                     benchmark_results[bc_r] += 1
             else:
-                et = e.get("error_type", "unknown")
+                et = e.get("error_type") or "validation"
                 by_error_type[et] = by_error_type.get(et, 0) + 1
 
         else:
@@ -166,7 +166,7 @@ def format_problem_line(e: dict) -> str:
         bc_r = bc.get("result", "?") if bc else "?"
         imp = bc.get("improvement_percent") if bc else None
         imp_str = f", {'+' if imp and imp > 0 else ''}{imp}%" if imp is not None else ""
-        if e.get("valid") and bc_r in ("beats_baseline", "no_baseline"):
+        if e.get("valid") and bc_r == "beats_baseline":
             return f"  PASS  {pid} ({bc_r}{imp_str})"
         elif e.get("valid"):
             return f"  ~     {pid} (valid, {bc_r}{imp_str})"

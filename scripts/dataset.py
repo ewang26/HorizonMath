@@ -1,10 +1,4 @@
-"""Dataset registry for the original 113-problem set and the extended 131-problem set.
-
-`data/problems_full.json` remains the original 113 problems so existing scripts
-that read that file directly keep working. The 18 additional problems live in
-`data/problems_extended_additions.json`. The extended dataset is the concatenation
-of those two files, with duplicate IDs rejected.
-"""
+"""Load the 113, 131 and 161 problem sets, preserving the order of existing IDs."""
 
 from __future__ import annotations
 
@@ -15,6 +9,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ORIGINAL_PROBLEMS_PATH = PROJECT_ROOT / "data" / "problems_full.json"
 EXTENDED_ADDITIONS_PATH = PROJECT_ROOT / "data" / "problems_extended_additions.json"
+EXPANDED_ADDITIONS_PATH = PROJECT_ROOT / "data" / "problems_expanded_additions.json"
 DEFAULT_DATA_FILE = "data/problems_full.json"
 DEFAULT_DATASET = "original"
 
@@ -25,6 +20,8 @@ DATASET_ALIASES = {
     "extended": "extended",
     "131": "extended",
     "v2": "extended",
+    "expanded": "expanded",
+    "161": "expanded",
 }
 
 DATASET_CHOICES = tuple(DATASET_ALIASES)
@@ -48,31 +45,33 @@ def _read_problem_list(path: Path) -> list[dict]:
 
 
 def load_dataset(name: str = DEFAULT_DATASET) -> list[dict]:
-    """Load the original 113 problems or the extended 131-problem dataset."""
+    """Append each requested set of additions once, rejecting duplicate IDs."""
     canonical = normalize_dataset_name(name)
     original = _read_problem_list(ORIGINAL_PROBLEMS_PATH)
     if canonical == "original":
         return original
 
     additions = _read_problem_list(EXTENDED_ADDITIONS_PATH)
+    if canonical == "expanded":
+        additions.extend(_read_problem_list(EXPANDED_ADDITIONS_PATH))
     seen = {problem["id"] for problem in original}
     for problem in additions:
         problem_id = problem.get("id")
         if problem_id in seen:
-            raise ValueError(f"Duplicate problem id in extended dataset: {problem_id}")
+            raise ValueError(f"Duplicate problem id in {canonical} dataset: {problem_id}")
         seen.add(problem_id)
     return original + additions
 
 
-def add_dataset_argument(parser: argparse.ArgumentParser) -> None:
+def add_dataset_argument(parser: argparse.ArgumentParser, *, default: str | None = DEFAULT_DATASET) -> None:
     """Add the shared --dataset flag to an argument parser."""
     parser.add_argument(
         "--dataset",
         type=str,
-        default=DEFAULT_DATASET,
+        default=default,
         choices=DATASET_CHOICES,
         help=(
-            "Problem set to evaluate: original/113 (default) or extended/131. "
+            "Problem set to evaluate: original/113 (default), extended/131 or expanded/161. "
             "Ignored when --data-file points at a custom JSON file."
         ),
     )
@@ -98,5 +97,9 @@ def resolve_problems(
         return _read_problem_list(data_path), data_path
 
     problems = load_dataset(dataset)
-    source = ORIGINAL_PROBLEMS_PATH if normalize_dataset_name(dataset) == "original" else EXTENDED_ADDITIONS_PATH
+    source = {
+        "original": ORIGINAL_PROBLEMS_PATH,
+        "extended": EXTENDED_ADDITIONS_PATH,
+        "expanded": EXPANDED_ADDITIONS_PATH,
+    }[normalize_dataset_name(dataset)]
     return problems, source

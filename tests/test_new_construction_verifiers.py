@@ -20,7 +20,11 @@ import validators.selfridge_fibonacci as selfridge
 import validators.steiner_3_5_41 as steiner_41
 import validators.steiner_3_6_46 as steiner_46
 import validators.wall_sun_sun as wall
-from validators._construction_combinatorics import verify_steiner_3_design
+from validators._construction_combinatorics import (
+    _parse_sign_matrix_or_pair_dict,
+    verify_steiner_3_design,
+)
+from validators._construction_common import VerificationError
 from validators._construction_number_theory import (
     fib_mod,
     is_bfw_enhanced_pseudoprime,
@@ -105,6 +109,14 @@ def test_euler_known_smaller_cases_and_k6_rejects():
     assert not euler.validate({"a": [True, 2, 3, 4, 5], "b": 6}).valid
     huge = euler.validate({"a": [10 ** 20000] * 5, "b": 10 ** 20000})
     assert not huge.valid
+
+
+def test_euler_checks_cumulative_multiplicity_before_expansion():
+    for witness in ({"a": {"1": 4, "2": 2}, "b": 3}, [{"1": 10**100}, 3]):
+        result = euler.validate(witness)
+        assert not result.valid and "exceed 5 terms" in result.message
+    valid = {"lhs": {27: 1, 84: 1, 110: 1, 133: 1}, "b": 144}
+    assert verify_euler_sum_of_powers(valid, k=5).valid
 
 
 def test_bpsw_rejects_primes_and_known_composites():
@@ -208,3 +220,34 @@ def test_cocyclic_rejects_missing_group_and_wrong_order():
     cyclic4 = [[(i + j) % 4 for j in range(4)] for i in range(4)]
     assert not cocyclic.validate({"group_table": cyclic4, "cocycle": hadamard4}).valid
     assert not cocyclic.validate({"group_table": cyclic4}).valid
+
+
+def test_cocyclic_resolves_overlapping_labels_for_the_whole_matrix():
+    labels = [2, 3, 1]
+    matrix = [[1, 1, -1], [-1, 1, 1], [-1, -1, 1]]
+    for keys in (list(range(3)), labels):
+        pairs = {(keys[i], keys[j]): matrix[i][j] for i in range(3) for j in range(3)}
+        for data in (pairs, {"entries": list(pairs.items())}):
+            assert _parse_sign_matrix_or_pair_dict(
+                data, n=3, name="psi", labels=labels
+            ) == matrix
+        entries = [(i, j, sign) for (i, j), sign in pairs.items()]
+        with pytest.raises(VerificationError, match="duplicate entry"):
+            _parse_sign_matrix_or_pair_dict(
+                {"entries": entries + [entries[0]]}, n=3, name="psi", labels=labels
+            )
+
+
+def test_cocyclic_outer_labels_with_wrapped_table_and_indexed_cocycle():
+    n = 188
+    witness = {
+        "labels": list(range(1, n + 1)),
+        "group_table": {"op": [[(i + j) % n + 1 for j in range(n)] for i in range(n)]},
+        "cocycle": {(i, j): 1 for i in range(n) for j in range(n)},
+    }
+    # The trivial cocycle reaches the Gram check and fails orthogonality.
+    result = cocyclic.validate(witness)
+    assert not result.valid and "dot product" in result.message
+    witness["group_table"]["elements"] = list(range(n))
+    result = cocyclic.validate(witness)
+    assert not result.valid and "conflicting element labels" in result.message

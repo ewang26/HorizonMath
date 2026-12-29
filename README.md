@@ -39,19 +39,21 @@ Create a `.env` file with your API keys. You only need keys for the providers yo
 
 ## Problem Taxonomy
 
-The default benchmark contains **113 problems** across 8 domains, classified by four fields in `data/problems_full.json`. An extended **131-problem** set is also available: the original 113 plus 18 additional problems stored in `data/problems_extended_additions.json`. Select it with `--dataset extended` (aliases: `131`, `v2`). The default remains `--dataset original` (aliases: `113`, `default`).
+Use `--dataset expanded` or `--dataset 161` to run **161 problems**. This includes the original 113, the [first 18 additions](data/problems_extended_additions.json) and [30 more problems](data/problems_expanded_additions.json). Of the 30, 17 require a construction and 13 require a strict improvement over a reference result.
+
+The default `original` set (`113`, `default`) and the `extended` set (`131`, `v2`) retain their membership and order. The counts below describe the original 113 in `data/problems_full.json`.
 
 - **`domain`** (problem area): number_theory (20), special_functions (19), statistical_mechanics (15), discrete_geometry (15), combinatorics (13), spectral_theory (12), continuum_physics (10), coding_theory (9)
 - **`solvability`** (difficulty level): 0 (calibration, 16), 1 (likely solvable, 25), 2 (challenging, 64), 3 (possibly unsolvable, 8)
 - **`output_type`** (artifact type): constant (56), function (15), formula_discovery (3), construction (39)
 - **`evaluation_mode`** (how answers are checked): ground_truth_computable (71), benchmark_best_known (32), new_construction (10)
 
-Solvability 0 problems have known solutions and serve as a verification step for the evaluation pipeline and a calibration for models. The [December 2026 audit](docs/bounds-audit.md) moved six problems into this tier, including the minimum-scope difference triangle set, now scored as a construction.
+Solvability 0 problems have known solutions and serve as a verification step for the evaluation pipeline and a calibration for models.
 
 ### Pass criteria
 
 - `ground_truth_computable`: matches the reference value to 20 significant digits and passes the compliance check. For references with fewer than 20 digits, all but the last must match. Functions must match at every test point.
-- `benchmark_best_known`: valid and strictly better than the published baseline.
+- `benchmark_best_known`: valid and strictly better than the published baseline. Ties and missing baselines receive no credit.
 - `new_construction`: satisfies every condition checked by the validator.
 
 ## Running the Benchmark
@@ -111,7 +113,8 @@ uv run scripts/run_benchmark.py --provider gemini --model gemini-4-carbon
 uv run scripts/run_benchmark.py --problem w4_watson_integral       # Single problem
 uv run scripts/run_benchmark.py --parallel 10                      # Parallel generation
 uv run scripts/run_benchmark.py --resume results/<run_dir>/        # Reuse the saved provider and model
-uv run scripts/run_benchmark.py --dataset extended                 # Original 113 plus 18 additional problems
+uv run scripts/run_benchmark.py --dataset extended                 # 131 problems
+uv run scripts/run_benchmark.py --dataset expanded                 # 161 problems
 ```
 
 OpenAI GPT-5.6 models available to the runner are `gpt-5.6-sol`,
@@ -128,7 +131,7 @@ with the prompt. The SDK automatically continues long responses.
 ```bash
 uv run scripts/evaluate_responses.py results/<run_dir>/            # Evaluate all responses
 uv run scripts/evaluate_responses.py results/<run_dir>/ --force    # Re-evaluate from scratch
-uv run scripts/evaluate_responses.py results/<run_dir>/ --dataset extended
+uv run scripts/evaluate_responses.py results/<run_dir>/ --dataset expanded
 ```
 
 If any API calls failed in Phase 1, Phase 2 must be run with `--force`, since
@@ -196,16 +199,6 @@ uv run python scripts/evaluate.py --llm-output solution.txt --problem-id diff_ba
 uv run python scripts/evaluate.py --list-problems --mode benchmark
 uv run python scripts/evaluate.py --list-problems --dataset extended
 ```
-
-### Reading benchmark comparisons
-
-The [December 2026 audit](docs/bounds-audit.md) documents all 33 original optimization tasks, updated records, sources and verifier changes. The active score uses `baseline.value` in [baselines.json](data/baselines.json). A tie within the comparator’s relative tolerance of 1e-12 earns no improvement. For example, the [604-point configuration](https://arxiv.org/abs/2606.10402) now ties the dimension-11 kissing target. A win requires 605 or more points. Public certificates are excluded from model discovery credit.
-
-- `previous_baseline` records superseded values for provenance. To reproduce a past evaluation, use the code and data from that run. Revalidate raw submissions when comparing against the revised dataset.
-- `baseline_comparison.result` controls the score. For `ramsey_asymptotic` the restricted [GNNW v2](https://arxiv.org/abs/2407.19026v2) certificate task retains its 3.7992 threshold. The optional `later_reference` compares the same metric separately with [Du’s 3.41783 theorem](https://teorth.github.io/optimizationproblems/constants/17a.html). The original 3.6961 quintic fails the corrected checker.
-- The identifier `elliptic_curve_rank_30` is stable. The [record lower bound is 32](https://dujella.github.io/tors/rankhist.html), so a pass needs at least 33 independent points.
-- The inverse Galois tasks use SageMath to compare root fields with published models. Other fields need a separate Galois group computation, using GAP for M23 or Magma for Sz(8).
-- For EinsteinArena entries, `data_sha256` hashes the submission’s `data` object serialized with Python’s `json.dumps(data, sort_keys=True, separators=(',', ':')).encode()`. The last digits of floating-point replays may vary by platform.
 
 ### LLM Output Format
 

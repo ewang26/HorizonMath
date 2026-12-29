@@ -181,7 +181,7 @@ def test_every_scored_problem_has_a_numeric_target_and_strict_direction():
     from baseline_comparator import parse_baseline_value
     from dataset import load_dataset
 
-    for problem in load_dataset("extended"):
+    for problem in load_dataset("expanded"):
         if problem["evaluation_mode"] != "benchmark_best_known":
             continue
         pid = problem["id"]
@@ -194,6 +194,11 @@ def test_every_scored_problem_has_a_numeric_target_and_strict_direction():
         key = target["metric_key"]
         verdict = compare_against_baseline(pid, {key: value}, BASELINES)
         assert verdict.result == "matches_baseline", pid
+        step = 1 if target["direction"] == "maximize" else -1
+        better = compare_against_baseline(pid, {key: value + step}, BASELINES)
+        worse = compare_against_baseline(pid, {key: value - step}, BASELINES)
+        assert better.result == "beats_baseline", pid
+        assert worse.result == "below_baseline", pid
 
 
 def test_known_constructions_are_calibration_tasks():
@@ -231,3 +236,36 @@ def test_difference_basis_reference_uses_exact_ratio():
     pid = "diff_basis_upper"
     assert compare_against_baseline(pid, {"ratio": 360**2 / 49109}, BASELINES).result == "matches_baseline"
     assert compare_against_baseline(pid, {"ratio": 2.6390}, BASELINES).result == "beats_baseline"
+
+
+@pytest.mark.parametrize("comparison, passed", [
+    (None, False),
+    ({"result": "no_baseline"}, False),
+    ({"result": "invalid_metric"}, False),
+    ({"result": "below_baseline"}, False),
+    ({"result": "matches_baseline"}, False),
+    ({"result": "beats_baseline"}, True),
+])
+def test_only_a_strict_improvement_scores(comparison, passed):
+    from aggregate_results import compute_summary as aggregate, format_problem_line
+    from evaluate import BenchmarkEvaluationResult
+    from evaluate_responses import compute_summary, format_summary_line
+
+    result = BenchmarkEvaluationResult("example", 0, "Example", True, "Valid", {}, comparison)
+    row = {"mode": "benchmark", **result.to_dict()}
+    assert result.passed is passed
+    assert ("PASS" in format_problem_line(row)) is passed
+    line = format_summary_line(0, 1, {"id": result.problem_id}, row)
+    assert ("not counted as passed" in line) == (not passed)
+    for summary in (aggregate([row]), compute_summary([row], {}, 0)):
+        assert summary["passed"] == int(passed)
+        assert summary["by_evaluation_mode"]["benchmark_best_known"]["passed"] == int(passed)
+
+
+def test_rejected_constructions_have_a_validation_error_in_both_summaries():
+    from aggregate_results import compute_summary as aggregate
+    from evaluate_responses import compute_summary
+
+    rows = [{"mode": mode, "valid": False, "error_type": None} for mode in ("construction", "benchmark")]
+    for summary in (aggregate(rows), compute_summary(rows, {}, 0)):
+        assert summary["by_error_type"] == {"validation": 2}

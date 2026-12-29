@@ -1815,5 +1815,301 @@
     "verification_status": "verified",
     "verification_date": "2026-12-26",
     "search_notes": "Replayed ALPOGE_SPENCE_DATA[716] from SageMath. The assembled sign matrix satisfies H Hᵀ = 716 I exactly."
+  },
+  {
+    "problem_id": "witt_octad_pack",
+    "baseline": {
+      "value": 100,
+      "direction": "maximize",
+      "metric": "Number of systems",
+      "metric_key": "systems",
+      "source": {
+        "title": "Mutually disjoint Steiner systems $S(5, 8, 24)$ and $5$-$(24,12,48)$ designs, II",
+        "authors": [
+          "Makoto Araya",
+          "Masaaki Harada"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.23473"
+      },
+      "result_type": "construction",
+      "notes": "Araya and Harada, Theorem 1(i) and Table 4. Applying the 100 published permutations to the extended Golay design gives disjoint families of 759 octads."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "avoid_regular_six",
+    "baseline": {
+      "value": 27,
+      "direction": "maximize",
+      "metric": "Number of vertices",
+      "metric_key": "vertices",
+      "source": {
+        "title": "Upper bounds for Ramsey numbers for regular induced subgraphs of order six",
+        "authors": [
+          "Paul W. Dyson"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.14762",
+        "reference_url": "https://arxiv.org/abs/2604.08215"
+      },
+      "result_type": "construction",
+      "notes": "Dyson, Theorem 11.6, and Dyson and McKay, §5. The bounds 28 ≤ N₆ ≤ 52 give a 27-vertex construction. The score counts constructed vertices."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "soltes_quartic",
+    "baseline": {
+      "value": 0.8,
+      "direction": "maximize",
+      "metric": "Fraction of qualifying vertices",
+      "metric_key": "fraction",
+      "source": {
+        "title": "A 4-regular graph with 4/5 of its vertices satisfying the Šoltés property",
+        "authors": [
+          "A. A. Dobrynin"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2611.09416"
+      },
+      "result_type": "construction",
+      "notes": "Dobrynin, Proposition 1. The graph has 2400 vertices and 1920 successful deletions. The verifier can accelerate the count with checked symmetries."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "petersen_two_colors",
+    "baseline": {
+      "value": 21,
+      "direction": "maximize",
+      "metric": "Number of vertices",
+      "metric_key": "vertices",
+      "source": {
+        "title": "On the Ramsey number of the Petersen graph",
+        "authors": [
+          "Dermot McCarthy"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.06228"
+      },
+      "result_type": "construction",
+      "notes": "McCarthy, Corollary 1.2. A 21-vertex coloring gives R(P,P) ≥ 22. The score counts constructed vertices."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "balanced_girth_five",
+    "baseline": {
+      "value": 240,
+      "direction": "minimize",
+      "metric": "Number of vertices",
+      "metric_key": "vertices",
+      "source": {
+        "title": "On balanced biregular cages",
+        "authors": [
+          "Gabriela Araujo-Pardo",
+          "György Kiss"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2604.22395v2"
+      },
+      "result_type": "construction",
+      "notes": "Gabriela Araujo-Pardo and György Kiss, Corollary 5.8, give 152 ≤ n ≤ 240 for these balanced degrees. Problem 1 asks for sharper girth-five and girth-six results. The reference uses the punctured affine plane over F₁₁ and Petersen graphs on the twelve radial classes of ten points."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "domino_fractional_seven",
+    "baseline": {
+      "value": 407854645321,
+      "direction": "minimize",
+      "metric": "Total weight in billionths rounded up",
+      "metric_key": "weight_nanounits",
+      "source": {
+        "title": "Symmetry Reduction for Fractional Biclique Partitions of Kronecker Powers",
+        "authors": [
+          "Lea Herrmann",
+          "Andreas Karrenbauer"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.13174v1",
+        "certificate_url": "https://github.com/Katharina003/Asymptotic-Fractional-Biclique-Partition-Number-of-Bipartite-Graphs/blob/f4154418b98519032a874e4285624a7bd49991dd/resultK7.txt"
+      },
+      "result_type": "construction",
+      "notes": "Lea Herrmann and Andreas Karrenbauer, Figure 1 and Table 2. They report a gap for the seventh power. Their numerical supplement [10], resultK7.txt at f4154418b98519032a874e4285624a7bd49991dd, gives a rational upper bound of approximately 407.8546453203716. Its 119 positive terms verify exactly after symmetry averaging. The score rounds the weight up in units of 10⁻⁹.",
+      "reference_weight": "303972086640206608156302845626756791422430473690161646930392453461204632928515838577914734564863/745295144061520219702458570728058215679669727609711380549591729795066838174506981040820609533"
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "neighbourly_simplices_four",
+    "baseline": {
+      "value": 18,
+      "direction": "maximize",
+      "metric": "Number of simplices",
+      "metric_key": "simplices",
+      "source": {
+        "title": "More than $2^d$ neighbourly simplices in $\\mathbb R^d$",
+        "authors": [
+          "Jarosław Grytczuk",
+          "Andrzej P. Kisielewicz",
+          "Krzysztof Przesławski"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2611.35194v2"
+      },
+      "result_type": "construction",
+      "notes": "Grytczuk, Kisielewicz and Przesławski, Theorems A and C and §8 question 1, give 18 ≤ S₄ ≤ 23. The reference uses the nine rational simplices in §3 and the two maps in Remark 4.5. The challenge asks for a larger rational family within the coordinate cap."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "coin_cycle_seven",
+    "baseline": {
+      "value": 36,
+      "direction": "minimize",
+      "metric": "Common word length",
+      "metric_key": "length",
+      "source": {
+        "title": "Which coins admit cyclic races?",
+        "authors": [
+          "Søren Riis"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.33153v1"
+      },
+      "result_type": "construction",
+      "notes": "Søren Riis, §§1–2, 4 and 14 question 4, gives 34 ≤ N₇ ≤ 36 and asks whether 34 or 35 bits suffice. The test realizes the 36-bit profiles with a rational bias. The verifier checks a seven-word cycle with seven distinct profiles and restricts the bias to the specified rationals."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "resistance_irregular",
+    "baseline": {
+      "value": 16,
+      "direction": "minimize",
+      "metric": "Number of vertices",
+      "metric_key": "vertices",
+      "source": {
+        "title": "Resistance-regular graphs need not be regular",
+        "authors": [
+          "Murad ul Islam Khan",
+          "Ghulam Haidar"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2611.21670v1"
+      },
+      "result_type": "construction",
+      "notes": "Khan and Haidar, §8, open question 1. Proposition 3.4 and Theorem B put the minimum in [13,16]. The 16-vertex F(4) of Definition 4.3 has degrees 6 and 7 and equal resistance sums, checked by exact rational inversion."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "stepwise_girth_eight",
+    "baseline": {
+      "value": 399,
+      "direction": "minimize",
+      "metric": "Number of vertices",
+      "metric_key": "vertices",
+      "source": {
+        "title": "Counterexamples to the girth conjecture for stepwise transmission irregular graphs",
+        "authors": [
+          "A. A. Dobrynin"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.31205v1"
+      },
+      "result_type": "construction",
+      "notes": "Dobrynin, §2, Proposition 1 and Table 1. The graph P₃₉₉ has girth eight, with 228 transmissions of 2711 and 171 of 2712. We reconstruct this graph from the subdivided K₃,₃ blocks and verify those counts. The new target is a smaller example, independent of the original girth conjecture already disproved there."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "acute_four",
+    "baseline": {
+      "value": 9,
+      "direction": "maximize",
+      "metric": "Number of points",
+      "metric_key": "points",
+      "source": {
+        "title": "An improved upper bound for acute sets",
+        "authors": [
+          "Balázs Gerencsér",
+          "Viktor Harangi"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.04183v1"
+      },
+      "result_type": "construction",
+      "notes": "Gerencsér and Harangi, §1, equation (1), give 2^(d−1)+1 ≤ f(d) ≤ 2^d−1 for d ≥ 2. This gives 9 to 15 in dimension four. The new upper bound concerns large dimensions. An independently generated nine-point integer witness checks the lower endpoint. Strict inequalities permit rational perturbation and scaling before the coordinate cap."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "incomparable_cube",
+    "baseline": {
+      "value": 10,
+      "direction": "minimize",
+      "metric": "Cube side length",
+      "metric_key": "side",
+      "source": {
+        "title": "The smallest square tileable by pairwise incomparable integer rectangles",
+        "authors": [
+          "George M. Georgiou"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2609.19536v2"
+      },
+      "result_type": "construction",
+      "notes": "Georgiou, §5, first item on Grosek’s question. Jepsen gave a seven-piece nontrivial tiling of the side-10 cube. Georgiou identifies whether a smaller cube works as apparently open. The search here permits any tile count and independently reconstructs a side-10 control."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
+  },
+  {
+    "problem_id": "short_bicolored_wiring",
+    "baseline": {
+      "value": 20,
+      "direction": "minimize",
+      "metric": "Total number of wires",
+      "metric_key": "wires",
+      "source": {
+        "title": "Bicolored arrangements of pseudolines without a bichromatic triangle",
+        "authors": [
+          "Krishnendu Bhowmick"
+        ],
+        "venue": "arXiv",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2612.33727v1"
+      },
+      "result_type": "construction",
+      "notes": "Bhowmick, §§1–2 and Figure 1, supplies a 20-wire Euclidean example with 21 triangular faces, six red wires and fourteen blue. The proved optimality concerns the smaller color class, leaving minimization of the total number of wires separate. Each color needs at least six wires. This task asks for an improvement in total size."
+    },
+    "verification_status": "verified",
+    "verification_date": "2026-12-29"
   }
 ]

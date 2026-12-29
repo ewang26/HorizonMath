@@ -35,6 +35,7 @@ _script_dir = Path(__file__).parent
 if str(_script_dir) not in sys.path:
     sys.path.insert(0, str(_script_dir))
 
+from dataset import add_dataset_argument
 from evaluate import (
     evaluate_problem,
     evaluate_benchmark_problem,
@@ -180,14 +181,11 @@ def format_summary_line(index: int, total: int, problem: dict, eval_result: dict
         if eval_result.get("valid"):
             bc = eval_result.get("baseline_comparison")
             bc_result = bc.get("result", "no_baseline") if bc else "no_baseline"
-            if bc_result in ("beats_baseline", "no_baseline"):
+            if bc_result == "beats_baseline":
                 later = (bc or {}).get("later_reference")
                 detail = f", later reference {later['result']}" if later else ""
                 return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result}{detail})"
-            elif bc_result == "matches_baseline":
-                return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result}) — not counted as passed"
-            else:
-                return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result})"
+            return f"[{index + 1}/{total}] {problem_id} — VALID ({bc_result}) — not counted as passed"
         else:
             error_type = eval_result.get("error_type") or "validation"
             return f"[{index + 1}/{total}] {problem_id} — INVALID ({error_type})"
@@ -252,7 +250,7 @@ def print_progress(
             if later := (bc or {}).get("later_reference"):
                 print(f"        Later reference ({later['as_of']}): {later['result']} against {later['value']}")
             improvement = bc.get("improvement_percent") if bc else None
-            if bc_result in ("beats_baseline", "no_baseline"):
+            if bc_result == "beats_baseline":
                 if improvement is not None:
                     sign = "+" if improvement > 0 else ""
                     print(f"        ✓ VALID - {bc_result} ({sign}{improvement}%)")
@@ -330,7 +328,7 @@ def compute_summary(
                 if solv is not None:
                     by_solvability[solv]["passed"] += 1
             else:
-                error_type = eval_result.get("error_type", "unknown")
+                error_type = eval_result.get("error_type") or "validation"
                 by_error_type[error_type] = by_error_type.get(error_type, 0) + 1
 
         elif mode == "benchmark":
@@ -338,7 +336,7 @@ def compute_summary(
             if eval_result.get("valid"):
                 bc = eval_result.get("baseline_comparison")
                 bc_result = bc.get("result", "no_baseline") if bc else "no_baseline"
-                if bc_result in ("beats_baseline", "no_baseline"):
+                if bc_result == "beats_baseline":
                     passed += 1
                     by_mode["benchmark_best_known"]["passed"] += 1
                     if solv is not None:
@@ -348,7 +346,7 @@ def compute_summary(
                 if bc_result in benchmark_results:
                     benchmark_results[bc_result] += 1
             else:
-                error_type = eval_result.get("error_type", "unknown")
+                error_type = eval_result.get("error_type") or "validation"
                 by_error_type[error_type] = by_error_type.get(error_type, 0) + 1
 
         else:
@@ -447,6 +445,8 @@ def print_summary(summary: dict, output_dir: Path) -> None:
         print(f"  Beats baseline:       {bench['beats_baseline']}")
         print(f"  Matches baseline:     {bench['matches_baseline']}")
         print(f"  Below baseline:       {bench['below_baseline']}")
+        if bench.get("no_baseline"):
+            print(f"  No baseline:          {bench['no_baseline']} (not counted as passed)")
         if bench.get("invalid_metric"):
             print(f"  Invalid metric:       {bench['invalid_metric']}")
         if bench.get("valid_below_baseline"):
@@ -500,13 +500,7 @@ def main():
         default="data/problems_full.json",
         help="Path to problems JSON file",
     )
-    parser.add_argument(
-        "--dataset",
-        type=str,
-        default=None,
-        choices=["original", "113", "default", "extended", "131", "v2"],
-        help="Problem set: original/113 (default) or extended/131. Defaults to the run config when present.",
-    )
+    add_dataset_argument(parser, default=None)
     parser.add_argument(
         "--baselines-file",
         type=str,

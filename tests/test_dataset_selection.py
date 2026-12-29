@@ -83,3 +83,55 @@ def test_all_extended_validators_import_and_register():
         assert callable(validator)
         result = validator(None)
         assert result.valid is False
+
+
+def test_expanded_dataset_preserves_the_first_131_and_adds_30_constructions():
+    from validator_registry import get_validator
+
+    expanded, source = resolve_problems(ROOT, dataset="161")
+    assert source == ROOT / "data" / "problems_expanded_additions.json"
+    assert expanded == load_dataset("expanded")
+    assert expanded[:131] == load_dataset("extended")
+    assert len(expanded) == len({p["id"] for p in expanded}) == 161
+    additions = expanded[131:]
+    assert [p["id"] for p in additions] == [
+        "witt_octad_pack", "avoid_regular_six", "soltes_quartic", "petersen_two_colors",
+        "balanced_girth_five", "domino_fractional_seven", "neighbourly_simplices_four",
+        "coin_cycle_seven", "cubic_cycle_gap", "adjacent_piles_24", "binary_lines_8",
+        "anonymous_row_five", "elementary_squares_five", "odd_moments_nine",
+        "resistance_irregular", "external_bisection_gap", "folkman_j5_233",
+        "stepwise_girth_eight", "planar_digirth_feedback", "kirkman_large_57",
+        "cube_determinant_gap", "eliahou_depth_four", "dominant_transversal_11",
+        "borwein_degree_119", "box_zero_sum", "acute_four", "incomparable_cube",
+        "short_bicolored_wiring", "mixed_turning_code", "blocked_conics",
+    ]
+    assert sum(p["evaluation_mode"] == "benchmark_best_known" for p in additions) == 13
+    assert sum(p["evaluation_mode"] == "new_construction" for p in additions) == 17
+    for problem in additions:
+        assert problem["output_type"] == "construction"
+        validator = get_validator(problem["id"])
+        assert callable(validator), problem["id"]
+        assert not validator({}).valid, problem["id"]
+
+
+def test_resume_expanded_by_numeric_alias(tmp_path, monkeypatch):
+    import sys
+    from unittest.mock import patch
+
+    import pytest
+    from run_benchmark import main
+
+    config = {"dataset": "expanded", "provider": "openrouter", "model": "test"}
+    (tmp_path / "config.json").write_text(json.dumps(config))
+    monkeypatch.setattr(sys, "argv", [
+        "run_benchmark.py", "--resume", str(tmp_path), "--dataset", "161",
+        "--range", "131-160", "--debug",
+    ])
+    with patch("run_benchmark.signal.signal"), patch("run_benchmark.run_single_problem") as run:
+        with pytest.raises(SystemExit) as exit_info:
+            main()
+    assert exit_info.value.code == 0
+    run.assert_not_called()
+    prompts = [json.loads(line) for line in (tmp_path / "prompts.jsonl").read_text().splitlines()]
+    assert [p["problem_id"] for p in prompts] == [p["id"] for p in load_dataset("expanded")[131:]]
+    assert all("closed-form" not in p["system_message"] for p in prompts)

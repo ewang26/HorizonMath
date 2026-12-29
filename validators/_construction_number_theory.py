@@ -416,7 +416,7 @@ def fib_mod(k: int, modulus: int) -> int:
     return rec(k)[0]
 
 
-def _expand_euler_lhs(lhs_spec: Any) -> list[int]:
+def _expand_euler_lhs(lhs_spec: Any, *, max_terms: int) -> list[int]:
     if isinstance(lhs_spec, Mapping):
         lhs_vals: list[int] = []
         for val_raw, mult_raw in lhs_spec.items():
@@ -424,6 +424,8 @@ def _expand_euler_lhs(lhs_spec: Any) -> list[int]:
             mult = _to_int(mult_raw, name="lhs multiplicity")
             if mult <= 0:
                 raise VerificationError("lhs multiplicities must be positive")
+            if mult > max_terms - len(lhs_vals):
+                raise VerificationError(f"lhs multiplicities exceed {max_terms} terms")
             lhs_vals.extend([val] * mult)
         return lhs_vals
     return [
@@ -448,9 +450,9 @@ def verify_euler_sum_of_powers(candidate: Any, *, k: int) -> ValidationResult:
         raise VerificationError("k must be at least 3")
     if isinstance(candidate, Mapping):
         if "a" in candidate:
-            lhs_vals = _expand_euler_lhs(candidate["a"])
+            lhs_vals = _expand_euler_lhs(candidate["a"], max_terms=k - 1)
         elif "lhs" in candidate:
-            lhs_vals = _expand_euler_lhs(candidate["lhs"])
+            lhs_vals = _expand_euler_lhs(candidate["lhs"], max_terms=k - 1)
         else:
             raise VerificationError("Euler witness dict must contain either 'a' or 'lhs'")
         b = _to_int(candidate.get("b"), name="b")
@@ -462,7 +464,7 @@ def verify_euler_sum_of_powers(candidate: Any, *, k: int) -> ValidationResult:
             and isinstance(values_raw[0], Iterable)
             and not isinstance(values_raw[0], (str, bytes, bytearray))
         ):
-            lhs_vals = _expand_euler_lhs(values_raw[0])
+            lhs_vals = _expand_euler_lhs(values_raw[0], max_terms=k - 1)
             b = _to_int(values_raw[1], name="b")
             values = lhs_vals + [b]
         else:

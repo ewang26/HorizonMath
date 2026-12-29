@@ -28,6 +28,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Optional
 
+from dataset import add_dataset_argument
 from evaluator import extract_proposed_solution, execute_sandboxed, evaluate_single
 from evaluator.sandbox import load_json_result
 
@@ -87,6 +88,10 @@ class BenchmarkEvaluationResult:
     baseline_comparison: Optional[dict]  # BaselineComparison.to_dict()
     error_type: Optional[str] = None     # 'extraction', 'validation', 'no_validator'
     error_message: Optional[str] = None
+
+    @property
+    def passed(self) -> bool:
+        return self.valid and (self.baseline_comparison or {}).get("result") == "beats_baseline"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -462,7 +467,9 @@ def print_result(result: EvaluationResult, verbose: bool = False) -> None:
 
 def print_benchmark_result(result: BenchmarkEvaluationResult, verbose: bool = False) -> None:
     """Print benchmark evaluation result in a readable format."""
-    status = "✓ VALID" if result.valid else "✗ INVALID"
+    status = "✓ PASS" if result.passed else "✗ INVALID"
+    if result.valid and not result.passed:
+        status = "~ VALID (not counted as passed)"
     print(f"{status} [{result.problem_index:2d}] {result.problem_title}")
     print(f"      Problem ID: {result.problem_id}")
 
@@ -548,9 +555,7 @@ Examples:
                         help=f'Number of matching digits required for numeric mode (default: {DEFAULT_PRECISION_DIGITS})')
     parser.add_argument('--data-file', type=str, default='data/problems_full.json',
                         help='Path to problems JSON file')
-    parser.add_argument('--dataset', type=str, default='original',
-                        choices=['original', '113', 'default', 'extended', '131', 'v2'],
-                        help='Problem set: original/113 (default) or extended/131')
+    add_dataset_argument(parser)
     parser.add_argument('--baselines-file', type=str, default='data/baselines.json',
                         help='Path to baselines JSON file')
     parser.add_argument('--list-problems', action='store_true', help='List evaluatable problems')
@@ -722,7 +727,7 @@ Examples:
         else:
             print_benchmark_result(result, verbose=args.verbose)
 
-        sys.exit(0 if result.valid else 1)
+        sys.exit(0 if result.passed else 1)
 
     else:
         # Numeric mode

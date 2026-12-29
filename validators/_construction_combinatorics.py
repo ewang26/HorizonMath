@@ -300,28 +300,28 @@ def _check_gram_equals_scalar_identity(rows: Sequence[Sequence[int]], scalar: in
                 raise VerificationError(f"{name}: rows {i} and {j} have dot product {val}, expected 0")
 
 
-def _parse_binary_operation_table_with_elements(data: Any, *, name: str = "operation table") -> tuple[list[list[int]], list[Any]]:
+def _parse_binary_operation_table_with_elements(
+    data: Any, *, name: str = "operation table", outer_labels: Any = None
+) -> tuple[list[list[int]], list[Any]]:
     """Parse a finite binary operation table and return (table, normalized labels)."""
-    elements = None
+    elements = _element_labels_or_none(outer_labels, name=name)
     payload = data
     if isinstance(data, Mapping):
-        for key in ("table", "operation_table", "cayley_table", "multiplication_table"):
+        for key in (
+            "table", "operation_table", "cayley_table", "multiplication_table",
+            "operation", "op", "products",
+        ):
             if key in data:
                 payload = data[key]
-                elements = _element_labels_or_none(data.get("elements", data.get("labels")), name=name)
+                inner = _element_labels_or_none(data.get("elements", data.get("labels")), name=name)
+                if inner is not None:
+                    if elements is not None and elements != inner:
+                        raise VerificationError(f"{name}: conflicting element labels")
+                    elements = inner
                 break
         else:
-            for key in ("operation", "op", "products"):
-                if key in data:
-                    payload = data[key]
-                    elements = _element_labels_or_none(data.get("elements", data.get("labels")), name=name)
-                    break
-            else:
-                # Bare pair-key dictionary.
-                if data and all(_is_nonstring_sequence(k) and len(k) == 2 for k in data.keys()):
-                    payload = data
-                else:
-                    raise VerificationError(f"unsupported {name} dict format")
+            if not data or not all(_is_nonstring_sequence(k) and len(k) == 2 for k in data):
+                raise VerificationError(f"unsupported {name} dict format")
 
     if isinstance(payload, Mapping):
         pairs = list(payload.items())
@@ -368,6 +368,8 @@ def _parse_binary_operation_table_with_elements(data: Any, *, name: str = "opera
             raise VerificationError(f"{name}: element labels must be distinct")
         index = {e: i for i, e in enumerate(elements)}
         n = len(elements)
+        if len(pairs) != n * n:
+            raise VerificationError(f"{name}: operation dictionary is incomplete")
         table: list[list[int | None]] = [[None] * n for _ in range(n)]
         for (a, b), value in normalized_pairs:
             if a not in index or b not in index or value not in index:
@@ -473,13 +475,8 @@ def _parse_sign_matrix_or_pair_dict(
         label_to_index = {label: i for i, label in enumerate(normalized_labels)}
 
     def parse_pair_index(value: Any, *, role: str) -> int:
-        key = _hashable_key(value)
-        try:
-            hash(key)
-        except TypeError as exc:
-            raise VerificationError(f"{name}: pair labels must be hashable") from exc
-        if label_to_index is not None and key in label_to_index:
-            return label_to_index[key]
+        if label_to_index is not None:
+            return label_to_index[value]
         idx = _to_int(value, name=f"{name} {role} index")
         if not 0 <= idx < n:
             raise VerificationError(f"{name}: pair index out of range")
@@ -490,7 +487,7 @@ def _parse_sign_matrix_or_pair_dict(
         "row_negative_positions", "rows_negative_positions", "negative_positions_by_row", "bit_rows",
     }
     if isinstance(data, Mapping) and not any(key in data for key in matrix_wrapper_keys):
-        rows: list[list[int | None]] = [[None] * n for _ in range(n)]
+        pairs = []
         if "entries" in data or "values" in data:
             entries = _as_nonstring_list(
                 _mapping_get_first(data, "entries", "values"),
@@ -514,20 +511,26 @@ def _parse_sign_matrix_or_pair_dict(
                     a_raw, b_raw, value = entry
                 else:
                     raise VerificationError(f"{name}: each entry must be ((row,col), sign) or (row,col,sign)")
-                i = parse_pair_index(a_raw, role="row")
-                j = parse_pair_index(b_raw, role="col")
-                if rows[i][j] is not None:
-                    raise VerificationError(f"{name}: duplicate entry for a pair")
-                rows[i][j] = _parse_sign(value, name=f"{name}[{i}][{j}]")
+                pairs.append((_hashable_key(a_raw), _hashable_key(b_raw), value))
         else:
             for key, value in data.items():
                 if not _is_nonstring_sequence(key) or len(key) != 2:
                     raise VerificationError(f"{name}: dict keys must be pairs of indices or labels")
-                i = parse_pair_index(key[0], role="row")
-                j = parse_pair_index(key[1], role="col")
-                if rows[i][j] is not None:
-                    raise VerificationError(f"{name}: duplicate entry for a pair")
-                rows[i][j] = _parse_sign(value, name=f"{name}[{i}][{j}]")
+                pairs.append((_hashable_key(key[0]), _hashable_key(key[1]), value))
+        # Resolve the convention once. Labels 1..n overlap indices 0..n-1.
+        if label_to_index is not None:
+            try:
+                if not all(a in label_to_index and b in label_to_index for a, b, _ in pairs):
+                    label_to_index = None
+            except TypeError as exc:
+                raise VerificationError(f"{name}: pair labels must be hashable") from exc
+        rows: list[list[int | None]] = [[None] * n for _ in range(n)]
+        for a, b, value in pairs:
+            i = parse_pair_index(a, role="row")
+            j = parse_pair_index(b, role="col")
+            if rows[i][j] is not None:
+                raise VerificationError(f"{name}: duplicate entry for a pair")
+            rows[i][j] = _parse_sign(value, name=f"{name}[{i}][{j}]")
         if any(cell is None for row in rows for cell in row):
             raise VerificationError(f"{name}: pair dictionary is incomplete")
         return [[int(cell) for cell in row] for row in rows]  # type: ignore[arg-type]
@@ -555,9 +558,11 @@ def verify_cocyclic_hadamard_188(candidate: Any) -> ValidationResult:
             break
     if group_payload is None:
         raise VerificationError("cocyclic witness needs a finite group operation table")
-    outer_labels = candidate.get("elements", candidate.get("labels"))
-    group_data = {"table": group_payload, "elements": outer_labels} if outer_labels is not None else group_payload
-    table, elements = _parse_binary_operation_table_with_elements(group_data, name="group table")
+    table, elements = _parse_binary_operation_table_with_elements(
+        group_payload,
+        name="group table",
+        outer_labels=candidate.get("elements", candidate.get("labels")),
+    )
     n = len(table)
     if n != 188:
         raise VerificationError("cocyclic Hadamard group must have order 188")
