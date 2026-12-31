@@ -1,47 +1,16 @@
 #!/usr/bin/env python3
-"""
-Generate LLM responses for OpenMath benchmark problems.
-
-Prompts models and saves raw responses to a JSONL file. Evaluation is done
-separately via evaluate_responses.py.
-
-Usage:
-    # Full benchmark (default - uses OpenRouter gpt-5.2 without tool use)
-    uv run scripts/run_benchmark.py
-
-    # Use OpenAI directly (with code execution tool)
-    uv run scripts/run_benchmark.py --provider openai
-
-    # Use Claude (with extended thinking)
-    uv run scripts/run_benchmark.py --provider anthropic
-
-    # Single problem by ID
-    uv run scripts/run_benchmark.py --problem diff_basis_upper
-
-    # Override provider/model
-    uv run scripts/run_benchmark.py --provider gemini
-
-    # Use GPT-5.6 Sol with max reasoning
-    uv run scripts/run_benchmark.py --provider openai --model gpt-5.6-sol --reasoning-effort max
-
-    # Resume interrupted run
-    uv run scripts/run_benchmark.py --resume results/openrouter_openai-gpt-5.2_20260205_143022/
-
-    # Then evaluate separately:
-    uv run scripts/evaluate_responses.py results/openrouter_openai-gpt-5.2_20260205_143022/
-"""
+"""Generate HorizonMath responses and optionally evaluate the same run."""
 
 import argparse
 import json
 import os
-import queue
+import math
 import signal
 import sys
 import time
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass, asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -66,17 +35,17 @@ _script_dir = Path(__file__).parent
 if str(_script_dir) not in sys.path:
     sys.path.insert(0, str(_script_dir))
 
-from dataset import add_dataset_argument, normalize_dataset_name
+from dataset import add_dataset_argument, load_responses, load_run_config, load_run_problems
 from evaluator import gemini
 
 
-# Default models
-DEFAULT_OPENAI_MODEL = "gpt-5.2"
-DEFAULT_GEMINI_MODEL = "gemini-3.1-pro-preview"
-DEFAULT_OPENROUTER_MODEL = "openai/gpt-5.2"
-DEFAULT_ANTHROPIC_MODEL = "claude-opus-4-6"
+DEFAULT_MODELS = {
+    "openrouter": "openai/gpt-6.2-sol",
+    "openai": "gpt-6.2-sol",
+    "gemini": "gemini-4-carbon",
+    "anthropic": "claude-opus-4-6",
+}
 DEFAULT_API_TIMEOUT_MINUTES = 75
-GPT_5_6_MODELS = ("gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna")
 REASONING_EFFORTS = ("none", "low", "medium", "high", "xhigh", "max")
 DEFAULT_REASONING_EFFORT = "high"
 
@@ -119,19 +88,6 @@ SYSTEM_MESSAGES = {
 }
 
 
-@dataclass
-class RunConfig:
-    """Configuration for a benchmark run."""
-    run_id: str
-    timestamp: str
-    provider: str
-    model: str
-    problems_file: str
-    output_dir: str
-    reasoning_effort: str = DEFAULT_REASONING_EFFORT
-    dataset: str = "original"
-
-
 def is_pro_model(model: str) -> bool:
     return "pro" in model.lower()
 
@@ -151,8 +107,8 @@ def parse_optional_timeout_minutes(value: Optional[str]) -> Optional[float]:
             f"expected a number of minutes or 'none', got {value!r}"
         ) from exc
 
-    if minutes < 0:
-        raise argparse.ArgumentTypeError("--api-timeout-minutes cannot be negative")
+    if not math.isfinite(minutes) or minutes < 0:
+        raise argparse.ArgumentTypeError("--api-timeout-minutes must be finite and nonnegative")
     if minutes == 0:
         return None
     return minutes
@@ -185,12 +141,13 @@ def openai_response_to_result(response) -> dict:
 
 def call_openai(
     prompt: str,
-    model: str = DEFAULT_OPENAI_MODEL,
+    model: str = DEFAULT_MODELS["openai"],
     system_message: str = "",
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
     timeout_seconds: Optional[float] = DEFAULT_API_TIMEOUT_MINUTES * 60,
+    tools: bool = False,
 ) -> dict:
-    """Call OpenAI Responses API without tools.
+    """Call the OpenAI Responses API.
 
     Returns dict with 'content', 'usage', and optional 'reasoning_details'.
     """
@@ -201,6 +158,8 @@ def call_openai(
         input=[{"role": "user", "content": prompt}],
         max_output_tokens=125000,
     )
+    if tools:
+        kwargs["tools"] = [{"type": "web_search"}]
     kwargs["reasoning"] = openai_reasoning_config(reasoning_effort)
     response = client.responses.create(**kwargs)
     return openai_response_to_result(response)
@@ -208,12 +167,13 @@ def call_openai(
 
 def call_openai_streaming(
     prompt: str,
-    model: str = DEFAULT_OPENAI_MODEL,
+    model: str = DEFAULT_MODELS["openai"],
     system_message: str = "",
     problem_id: str = "",
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
     timeout_seconds: Optional[float] = DEFAULT_API_TIMEOUT_MINUTES * 60,
     verbose: bool = True,
+    tools: bool = False,
 ) -> dict:
     """Like call_openai but streams to stdout with [HH:MM:SS]-prefixed lines for hang detection.
 
@@ -232,6 +192,7 @@ def call_openai_streaming(
         max_output_tokens=125000,
         reasoning=openai_reasoning_config(reasoning_effort),
         stream=True,
+        **({"tools": [{"type": "web_search"}]} if tools else {}),
     )
 
     label = problem_id or "problem"
@@ -277,42 +238,9 @@ def call_openai_streaming(
     return openai_response_to_result(final_response)
 
 
-def call_openai_with_code_execution(
-    prompt: str,
-    model: str = DEFAULT_OPENAI_MODEL,
-    system_message: str = "",
-    container_id: Optional[str] = None,
-    reasoning_effort: str = DEFAULT_REASONING_EFFORT,
-    timeout_seconds: Optional[float] = DEFAULT_API_TIMEOUT_MINUTES * 60,
-) -> dict:
-    """Call OpenAI with code interpreter tool enabled.
-
-    Returns dict with 'content' and 'usage'.
-    """
-    client = openai.OpenAI(timeout=timeout_seconds)
-    container = container_id if container_id else {"type": "auto"}
-    response = client.responses.create(
-        model=model,
-        instructions=system_message,
-        input=[{"role": "user", "content": prompt}],
-        # tools=[{"type": "code_interpreter", "container": container}, {"type": "web_search_preview"}],  # code_interpreter temporarily disabled
-        tools=[{"type": "web_search_preview"}],
-        max_output_tokens=125000,
-        reasoning=openai_reasoning_config(reasoning_effort),
-    )
-    result = {"content": response.output_text}
-    if response.usage:
-        result["usage"] = {
-            "input_tokens": response.usage.input_tokens,
-            "output_tokens": response.usage.output_tokens,
-            "total_tokens": response.usage.total_tokens,
-        }
-    return result
-
-
 def call_openrouter(
     prompt: str,
-    model: str = DEFAULT_OPENROUTER_MODEL,
+    model: str = DEFAULT_MODELS["openrouter"],
     system_message: str = "",
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
     timeout_seconds: Optional[float] = DEFAULT_API_TIMEOUT_MINUTES * 60,
@@ -364,12 +292,16 @@ def call_openrouter(
     return result
 
 
-def call_gemini_with_code_execution(prompt: str, model: str = DEFAULT_GEMINI_MODEL, system_message: str = "") -> dict:
-    """Call Gemini with code execution tool enabled.
-
-    Returns dict with 'content' and optional 'usage'.
-    """
-    client = genai.Client()
+def call_gemini(
+    prompt: str,
+    model: str,
+    system_message: str,
+    *,
+    tools: bool,
+    timeout_seconds: Optional[float],
+) -> dict:
+    timeout_ms = max(1, round(timeout_seconds * 1000)) if timeout_seconds is not None else None
+    client = genai.Client(http_options=types.HttpOptions(timeout=timeout_ms))
     response = client.models.generate_content(
         model=model,
         contents=prompt,
@@ -379,7 +311,7 @@ def call_gemini_with_code_execution(prompt: str, model: str = DEFAULT_GEMINI_MOD
             tools=[
                 types.Tool(code_execution=types.ToolCodeExecution()),
                 types.Tool(google_search=types.GoogleSearch()),
-            ],
+            ] if tools else None,
         ),
     )
     result = {"content": response.text}
@@ -394,15 +326,16 @@ def call_gemini_with_code_execution(prompt: str, model: str = DEFAULT_GEMINI_MOD
 
 def call_anthropic(
     prompt: str,
-    model: str = DEFAULT_ANTHROPIC_MODEL,
+    model: str = DEFAULT_MODELS["anthropic"],
     system_message: str = "",
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
+    timeout_seconds: Optional[float] = DEFAULT_API_TIMEOUT_MINUTES * 60,
 ) -> dict:
     """Call Anthropic API with extended thinking.
 
     Returns dict with 'content', optional 'thinking', 'usage', and 'stop_reason'.
     """
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(timeout=timeout_seconds)
     kwargs = dict(
         model=model,
         # 128000 is Fable 5's output ceiling. Needed because always-on adaptive
@@ -459,23 +392,12 @@ def create_run_folder(provider: str, model: str, base_dir: Path) -> Path:
     safe_model = model.replace("/", "-")
     folder_name = f"{provider}_{safe_model}_{timestamp}"
     output_dir = base_dir / folder_name
-    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        output_dir.mkdir(parents=True)
+    except FileExistsError:
+        output_dir = base_dir / f"{folder_name}_{uuid.uuid4().hex[:8]}"
+        output_dir.mkdir()
     return output_dir
-
-
-def get_completed_problems(responses_path: Path) -> set[str]:
-    """Get set of problem IDs that have already been completed."""
-    completed = set()
-    if responses_path.exists():
-        with open(responses_path) as f:
-            for line in f:
-                try:
-                    data = json.loads(line.strip())
-                    if "problem_id" in data:
-                        completed.add(data["problem_id"])
-                except json.JSONDecodeError:
-                    continue
-    return completed
 
 
 def retry_api_call(fn, *args, max_retries=3, **kwargs):
@@ -483,7 +405,6 @@ def retry_api_call(fn, *args, max_retries=3, **kwargs):
     from google.genai import errors as genai_errors
 
     backoff_seconds = [10, 30, 90]
-    last_exception = None
 
     for attempt in range(max_retries + 1):
         try:
@@ -498,7 +419,9 @@ def retry_api_call(fn, *args, max_retries=3, **kwargs):
             ConnectionError,
             TimeoutError,
         ) as e:
-            last_exception = e
+            status = getattr(e, 'status_code', None) or getattr(e, 'code', None)
+            if isinstance(status, int) and 400 <= status < 500 and status not in (408, 409, 429):
+                raise
             if attempt < max_retries:
                 delay = backoff_seconds[min(attempt, len(backoff_seconds) - 1)]
                 print(f"    ⚠ API error (attempt {attempt + 1}/{max_retries + 1}): "
@@ -507,41 +430,7 @@ def retry_api_call(fn, *args, max_retries=3, **kwargs):
                 sys.stdout.flush()
                 time.sleep(delay)
             else:
-                raise last_exception
-
-
-def call_openai_for_model(
-    prompt: str,
-    model: str,
-    system_message: str,
-    *,
-    problem_id: str,
-    container_id: Optional[str],
-    stream: bool,
-    reasoning_effort: str,
-    timeout_seconds: Optional[float],
-) -> dict:
-    if is_pro_model(model):
-        return retry_api_call(
-            call_openai_streaming,
-            prompt,
-            model,
-            system_message,
-            problem_id=problem_id,
-            reasoning_effort=reasoning_effort,
-            timeout_seconds=timeout_seconds,
-            verbose=stream,
-        )
-
-    return retry_api_call(
-        call_openai_with_code_execution,
-        prompt,
-        model,
-        system_message,
-        container_id=container_id,
-        reasoning_effort=reasoning_effort,
-        timeout_seconds=timeout_seconds,
-    )
+                raise
 
 
 def run_single_problem(
@@ -550,7 +439,7 @@ def run_single_problem(
     provider: str,
     model: str,
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
-    container_id: Optional[str] = None,
+    tools: bool = False,
     stream: bool = False,
     api_timeout_seconds: Optional[float] = DEFAULT_API_TIMEOUT_MINUTES * 60,
     empty_retries: int = 1,
@@ -560,91 +449,31 @@ def run_single_problem(
     eval_mode = problem.get("evaluation_mode", "ground_truth_computable")
     system_message = SYSTEM_MESSAGES.get(eval_mode, SYSTEM_MESSAGES["ground_truth_computable"])
 
-    reasoning_details = None
-    usage = None
     if provider == "openai":
-        result = call_openai_for_model(
-            prompt,
-            model,
-            system_message,
-            problem_id=problem["id"],
-            container_id=container_id,
-            stream=stream,
-            reasoning_effort=reasoning_effort,
-            timeout_seconds=api_timeout_seconds,
-        )
-        response = result["content"]
-        usage = result.get("usage")
-        reasoning_details = result.get("reasoning_details")
-    elif provider == "openrouter":
-        result = retry_api_call(
-            call_openrouter,
-            prompt,
-            model,
-            system_message,
-            reasoning_effort=reasoning_effort,
-            timeout_seconds=api_timeout_seconds,
-        )
-        response = result["content"]
-        reasoning_details = result.get("reasoning_details")
-        usage = result.get("usage")
+        fn = call_openai_streaming if is_pro_model(model) else call_openai
+        options = {"reasoning_effort": reasoning_effort, "tools": tools}
+        if fn is call_openai_streaming:
+            options.update(problem_id=problem["id"], verbose=stream)
     elif provider == "gemini":
-        result = retry_api_call(call_gemini_with_code_execution, prompt, model, system_message)
-        response = result["content"]
-        usage = result.get("usage")
-    elif provider == "anthropic":
-        result = retry_api_call(
-            call_anthropic, prompt, model, system_message, reasoning_effort
-        )
-        response = result["content"]
-        reasoning_details = result.get("thinking")
-        usage = result.get("usage")
+        fn = call_gemini
+        options = {"tools": tools}
+        reasoning_effort = gemini.thinking_level(model).value.lower()
+    elif provider in {"openrouter", "anthropic"}:
+        fn = call_openrouter if provider == "openrouter" else call_anthropic
+        options = {"reasoning_effort": reasoning_effort}
     else:
         raise ValueError(f"Unknown provider: {provider}")
 
-    # Retry on empty response up to empty_retries times
-    for attempt in range(empty_retries):
+    for attempt in range(empty_retries + 1):
+        result = retry_api_call(fn, prompt, model, system_message,
+                                timeout_seconds=api_timeout_seconds, **options)
+        response = result.get("content")
         if response and response.strip():
             break
-        print(f"    ⚠ Empty response for {problem['id']}, retrying (attempt {attempt + 1}/{empty_retries})...")
-        sys.stdout.flush()
-        if provider == "openai":
-            result = call_openai_for_model(
-                prompt,
-                model,
-                system_message,
-                problem_id=problem["id"],
-                container_id=container_id,
-                stream=stream,
-                reasoning_effort=reasoning_effort,
-                timeout_seconds=api_timeout_seconds,
-            )
-            response = result["content"]
-            usage = result.get("usage")
-            reasoning_details = result.get("reasoning_details")
-        elif provider == "openrouter":
-            result = retry_api_call(
-                call_openrouter,
-                prompt,
-                model,
-                system_message,
-                reasoning_effort=reasoning_effort,
-                timeout_seconds=api_timeout_seconds,
-            )
-            response = result["content"]
-            reasoning_details = result.get("reasoning_details")
-            usage = result.get("usage")
-        elif provider == "gemini":
-            result = retry_api_call(call_gemini_with_code_execution, prompt, model, system_message)
-            response = result["content"]
-            usage = result.get("usage")
-        elif provider == "anthropic":
-            result = retry_api_call(
-                call_anthropic, prompt, model, system_message, reasoning_effort
-            )
-            response = result["content"]
-            reasoning_details = result.get("thinking")
-            usage = result.get("usage")
+        if attempt < empty_retries:
+            print(f"Empty response for {problem['id']}, retrying...", flush=True)
+    else:
+        raise ValueError(f"Empty response after {empty_retries + 1} attempts")
 
     data = {
         "problem_id": problem["id"],
@@ -655,437 +484,218 @@ def run_single_problem(
         "response": response,
         "timestamp": datetime.now().isoformat(),
     }
-    if provider in {"openai", "openrouter", "anthropic"}:
-        data["reasoning_effort"] = reasoning_effort
-    elif provider == "gemini":
-        data["reasoning_effort"] = gemini.thinking_level(model).value.lower()
-    if reasoning_details:
-        data["reasoning_details"] = reasoning_details
-    if usage:
-        data["usage"] = usage
+    data["reasoning_effort"] = reasoning_effort
+    data["tools"] = tools
+    details = result.get("reasoning_details") or result.get("thinking")
+    if details:
+        data["reasoning_details"] = details
+    if result.get("usage"):
+        data["usage"] = result["usage"]
     return data
 
 
-
-
-def print_generation_summary(
-    num_generated: int,
-    total: int,
-    duration_seconds: float,
-    output_dir: Path,
-) -> None:
-    """Print final generation summary to console."""
-    print("\n" + "═" * 58)
-    print("                   GENERATION SUMMARY")
-    print("═" * 58)
-
-    print(f"Responses generated: {num_generated}/{total}")
-
-    mins = int(duration_seconds // 60)
-    secs = int(duration_seconds % 60)
-    print(f"Duration: {mins}m {secs}s")
-    print(f"Output: {output_dir}/")
-    print(f"\nTo evaluate results, run:")
-    print(f"  uv run scripts/evaluate_responses.py {output_dir}")
-    print("═" * 58)
-
-
-def main():
-    parser = argparse.ArgumentParser(
-        description="Generate LLM responses for OpenMath benchmark problems",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument(
-        "--provider",
-        choices=["openai", "openrouter", "gemini", "anthropic"],
-        help="LLM provider (default: openrouter)",
-    )
-    parser.add_argument(
-        "--model",
-        type=str,
-        help=(
-            "Model name. OpenAI GPT-5.6 options: "
-            f"{', '.join(GPT_5_6_MODELS)}. Defaults: {DEFAULT_OPENROUTER_MODEL} "
-            f"for OpenRouter, {DEFAULT_OPENAI_MODEL} for OpenAI, "
-            f"{DEFAULT_GEMINI_MODEL} for Gemini, and {DEFAULT_ANTHROPIC_MODEL} "
-            "for Anthropic"
-        ),
-    )
-    parser.add_argument(
-        "--reasoning-effort",
-        choices=REASONING_EFFORTS,
-        default=DEFAULT_REASONING_EFFORT,
-        help=(
-            "Reasoning effort for OpenAI, OpenRouter, and Anthropic requests. "
-            "For Anthropic, this sets output_config effort to bound thinking "
-            "depth ('none' leaves the API default). "
-            f"(default: {DEFAULT_REASONING_EFFORT})"
-        ),
-    )
-    parser.add_argument(
-        "--problem",
-        type=str,
-        help="Run only a single problem by ID (e.g., 041_diff_basis_upper)",
-    )
-    parser.add_argument(
-        "--range",
-        type=str,
-        default=None,
-        help="Range of problem indices to run, e.g. '10-25' (inclusive, 0-based)",
-    )
-    parser.add_argument(
-        "--resume",
-        type=str,
-        metavar="DIR",
-        help="Resume from an interrupted run directory",
-    )
-    parser.add_argument(
-        "--data-file",
-        type=str,
-        default="data/problems_full.json",
-        help="Path to problems JSON file",
-    )
-    add_dataset_argument(parser, default=None)
-    parser.add_argument(
-        "--parallel",
-        type=int,
-        default=1,
-        help="Number of problems to process in parallel (default: 1)",
-    )
-    parser.add_argument(
-        "--api-timeout-minutes",
-        type=str,
-        default=None,
-        help=(
-            "API timeout in minutes, or 'none' for no client timeout. Defaults to "
-            "none for OpenAI pro models and 75 for other models. Can also be set "
-            "with OPENMATH_API_TIMEOUT_MINUTES."
-        ),
-    )
-    parser.add_argument(
-        "--empty-retries",
-        type=int,
-        default=1,
-        help="Number of times to retry when the model returns an empty response (default: 1)",
-    )
-    parser.add_argument(
-        "--debug",
-        action="store_true",
-        help="Save prompts locally without calling the model API",
-    )
-    args = parser.parse_args()
-
-    # Restore the run identity before applying defaults or model-specific settings.
-    if args.resume:
-        output_dir = Path(args.resume)
-        if not output_dir.is_dir():
-            parser.error(f"Resume directory not found: {output_dir}")
-        config_path = output_dir / "config.json"
-        if config_path.exists():
-            with config_path.open() as f:
-                saved = json.load(f)
-            for field in ("provider", "model"):
-                value = saved.get(field)
-                if not value:
-                    parser.error(f"Missing {field} in {config_path}")
-                if getattr(args, field) not in (None, value):
-                    parser.error(f"--{field} conflicts with saved {field} {value!r}")
-                setattr(args, field, value)
-            args.reasoning_effort = saved.get("reasoning_effort", DEFAULT_REASONING_EFFORT)
-            saved_dataset = saved.get("dataset")
-            if saved_dataset:
-                if args.dataset and normalize_dataset_name(args.dataset) != normalize_dataset_name(saved_dataset):
-                    parser.error(f"--dataset conflicts with saved dataset {saved_dataset!r}")
-                args.dataset = saved_dataset
-        elif not args.provider or not args.model:
-            parser.error("Resuming without config.json requires --provider and --model")
-    elif args.provider is None:
-        args.provider = "openrouter"
-
-    if args.dataset is None:
-        args.dataset = "original"
-
-    if args.model is None:
-        model_defaults = {
-            "openai": DEFAULT_OPENAI_MODEL,
-            "openrouter": DEFAULT_OPENROUTER_MODEL,
-            "gemini": DEFAULT_GEMINI_MODEL,
-            "anthropic": DEFAULT_ANTHROPIC_MODEL,
-        }
-        args.model = model_defaults[args.provider]
-
-    if args.provider == "gemini":
-        args.reasoning_effort = gemini.thinking_level(args.model).value.lower()
-
-    is_openai_pro = args.provider == "openai" and is_pro_model(args.model)
-
-    try:
-        if args.api_timeout_minutes is not None:
-            api_timeout_minutes = parse_optional_timeout_minutes(args.api_timeout_minutes)
-        elif os.getenv("OPENMATH_API_TIMEOUT_MINUTES") is not None:
-            api_timeout_minutes = parse_optional_timeout_minutes(os.environ["OPENMATH_API_TIMEOUT_MINUTES"])
-        else:
-            api_timeout_minutes = None if is_openai_pro else DEFAULT_API_TIMEOUT_MINUTES
-    except argparse.ArgumentTypeError as exc:
-        print(str(exc), file=sys.stderr)
-        sys.exit(1)
-    api_timeout_seconds = None if api_timeout_minutes is None else api_timeout_minutes * 60
-
-    # Paths
-    project_root = Path(__file__).parent.parent
-    results_base = project_root / "results"
-
-    # Load problems
-    from evaluate import load_cli_problems
-    try:
-        all_problems = load_cli_problems(project_root, args.dataset, args.data_file)
-    except (FileNotFoundError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
-
-    # Build mapping from problem id to original index in the full list
-    problem_id_to_index = {p["id"]: i for i, p in enumerate(all_problems)}
-
-    # Filter to single problem if specified
-    problems = all_problems
-    if args.problem:
-        matching = [p for p in problems if p["id"] == args.problem]
-        if not matching:
-            # Try partial match
-            matching = [p for p in problems if args.problem in p["id"]]
-        if not matching:
-            print(f"Error: No problem found matching '{args.problem}'", file=sys.stderr)
-            print("Available problem IDs:")
-            for p in problems[:10]:
-                print(f"  {p['id']}")
-            print("  ...")
-            sys.exit(1)
-        problems = matching
-
-    if args.range:
-        parts = args.range.split("-")
-        if len(parts) != 2:
-            print(f"Error: --range must be in format 'start-end', got '{args.range}'", file=sys.stderr)
-            sys.exit(1)
+def select_problems(args, indexed, saved_ids):
+    ids = list(indexed)
+    if args.problem is not None:
+        ids = [pid.strip() for pid in args.problem.split(",")]
+    elif args.range is not None:
         try:
-            range_start, range_end = int(parts[0]), int(parts[1])
+            start, end = map(int, args.range.split("-"))
         except ValueError:
-            print(f"Error: --range values must be integers, got '{args.range}'", file=sys.stderr)
-            sys.exit(1)
-        if range_start < 0 or range_end >= len(problems) or range_start > range_end:
-            print(f"Error: --range {args.range} out of bounds (0-{len(problems) - 1})", file=sys.stderr)
-            sys.exit(1)
-        problems = problems[range_start:range_end + 1]
+            raise ValueError("--range requires two indices, e.g. 0-9") from None
+        if not 0 <= start <= end < len(ids):
+            raise ValueError(f"--range must be within 0-{len(ids) - 1}")
+        ids = ids[start:end + 1]
+    elif not args.all and args.resume:
+        if not saved_ids:
+            raise ValueError("Older run without saved selection. Specify --problem, --range or --all.")
+        ids = saved_ids
+    if saved_ids and ids != saved_ids:
+        raise ValueError("Selection conflicts with saved problem IDs")
+    if not ids or len(set(ids)) != len(ids):
+        raise ValueError("Select each problem once")
+    unknown = set(ids) - indexed.keys()
+    if unknown:
+        raise ValueError(f"Unknown problem IDs: {sorted(unknown)}")
+    return ids
 
-    # Handle resume
+
+def prepare_run(args):
+    config = {}
     if args.resume:
-        completed = get_completed_problems(output_dir / "responses.jsonl")
-        print(f"Resuming run with {len(completed)} completed problems")
-    else:
-        output_dir = create_run_folder(args.provider, args.model, results_base)
-        run_id = str(uuid.uuid4())[:8]
-        config = RunConfig(
-            run_id=run_id,
-            timestamp=datetime.now().isoformat(),
-            provider=args.provider,
-            model=args.model,
-            problems_file=args.data_file,
-            output_dir=str(output_dir),
-            reasoning_effort=args.reasoning_effort,
-            dataset=args.dataset,
-        )
-        completed = set()
+        directory = args.resume
+        if not directory.is_dir():
+            raise ValueError(f"Resume directory not found: {directory}")
+        config = load_run_config(directory)
+        for key in ("provider", "model", "reasoning_effort", "tools", "parallel", "empty_retries"):
+            value = getattr(args, key)
+            if value is None:
+                setattr(args, key, config.get(key))
+            elif key in config and key not in ("parallel", "empty_retries") and value != config[key]:
+                raise ValueError(f"--{key.replace('_', '-')} conflicts with saved {key}")
+        if not args.provider or not args.model:
+            raise ValueError("Missing run settings. Specify --provider and --model.")
 
-        # Save config
-        with open(output_dir / "config.json", "w") as f:
-            json.dump(asdict(config), f, indent=2)
+    args.provider = args.provider or "openrouter"
+    args.model = args.model or DEFAULT_MODELS[args.provider]
+    pro = args.provider == "openai" and is_pro_model(args.model)
+    args.tools = bool(args.tools)
+    if args.tools and args.provider not in ("openai", "gemini"):
+        raise ValueError("--tools requires direct OpenAI or Gemini")
+    if args.provider == "gemini":
+        effort = gemini.thinking_level(args.model).value.lower()
+        if args.reasoning_effort and args.reasoning_effort != effort:
+            raise ValueError(f"{args.model} uses --reasoning-effort {effort}")
+        args.reasoning_effort = effort
+    args.reasoning_effort = args.reasoning_effort or DEFAULT_REASONING_EFFORT
+    if args.model.removeprefix("openai/") == "gpt-6.2-sol" and args.reasoning_effort == "none":
+        raise ValueError("GPT-6.2 Sol requires reasoning")
+    args.parallel = 1 if args.parallel is None else args.parallel
+    args.empty_retries = 1 if args.empty_retries is None else args.empty_retries
+    if args.parallel < 1 or args.empty_retries < 0:
+        raise ValueError("--parallel must be positive and --empty-retries nonnegative")
+    timeout = args.api_timeout_minutes
+    if timeout is None:
+        default = None if pro else DEFAULT_API_TIMEOUT_MINUTES
+        timeout = config.get("api_timeout_minutes", os.getenv("OPENMATH_API_TIMEOUT_MINUTES", default))
+    minutes = parse_optional_timeout_minutes(str(timeout))
 
-    # File paths
-    prompts_path = output_dir / "prompts.jsonl"
-    responses_path = output_dir / "responses.jsonl"
-    evaluations_path = output_dir / "evaluation.jsonl"
-
-    print(f"Provider: {args.provider}")
-    print(f"Model: {args.model}")
-    if args.provider in {"openai", "openrouter", "anthropic", "gemini"}:
-        print(f"Reasoning effort: {args.reasoning_effort}")
-    print(f"Problems: {len(problems)}")
-    print(f"Parallel: {args.parallel}")
-    print(f"API timeout: {format_timeout_minutes(api_timeout_minutes)}")
-    if args.provider == "openai" and is_pro_model(args.model):
-        print("OpenAI pro mode: streaming")
-    print(f"Output: {output_dir}")
-    print()
-
-    # Run benchmark
-    start_time = datetime.now()
-    num_generated = 0
-    write_lock = threading.RLock()
-
-    # SIGTERM handler — print status before GitHub Actions kills the process
-    def handle_sigterm(signum, frame):
-        print(f"\nSIGTERM received — {num_generated} responses saved to {responses_path}")
-        sys.exit(0)
-
-    signal.signal(signal.SIGTERM, handle_sigterm)
-
-    # Build list of problems to run (use original index from full problem list)
-    pending = [
-        (problem_id_to_index[problem["id"]], problem) for problem in problems
-        if problem["id"] not in completed
-    ]
-
-    # Pre-create containers for OpenAI code interpreter to avoid per-request
-    # container provisioning (which causes thundering-herd timeouts at startup).
-    # Containers expire after 20 minutes of inactivity, so a keepalive thread
-    # calls retrieve() on each container every 5 minutes to reset the idle timer.
-    container_queue: Optional[queue.Queue] = None
-    openai_containers: list[str] = []
-    mgmt_client: Optional[openai.OpenAI] = None
-    keepalive_stop: Optional[threading.Event] = None
-    keepalive_thread: Optional[threading.Thread] = None
-    # code_interpreter temporarily disabled — container lifecycle issues under investigation
-    uses_code_interpreter = False
-    # uses_code_interpreter = (
-    #     args.provider == "openai"
-    #     and not args.debug
-    #     and not ("pro" in (args.model or ""))
-    # )
-    if uses_code_interpreter:
-        mgmt_client = openai.OpenAI(timeout=60)
-        print(f"Pre-creating {args.parallel} code interpreter containers...")
-        sys.stdout.flush()
-        for i in range(args.parallel):
-            container = mgmt_client.containers.create(name=f"openmath-worker-{i}")
-            openai_containers.append(container.id)
-            print(f"  Container {i + 1}/{args.parallel}: {container.id}")
-            sys.stdout.flush()
-        container_queue = queue.Queue()
-        for cid in openai_containers:
-            container_queue.put(cid)
-        print()
-
-        # Start keepalive thread — retrieve() resets last_active_at on each container
-        keepalive_stop = threading.Event()
-        def _keepalive_containers():
-            while not keepalive_stop.wait(timeout=5 * 60):
-                for cid in openai_containers:
-                    try:
-                        mgmt_client.containers.retrieve(cid)
-                    except Exception:
-                        pass
-        keepalive_thread = threading.Thread(
-            target=_keepalive_containers, daemon=True, name="container-keepalive"
-        )
-        keepalive_thread.start()
-
-    def process_problem(i: int, problem: dict) -> dict:
-        """Run LLM on a single problem and save the response."""
-        problem_id = problem["id"]
-        eval_mode = problem.get("evaluation_mode", "ground_truth_computable")
-        system_message = SYSTEM_MESSAGES.get(eval_mode, SYSTEM_MESSAGES["ground_truth_computable"])
-
-        # Save prompt before calling the API
-        with write_lock:
-            with open(prompts_path, "a") as f:
-                f.write(json.dumps({
-                    "problem_id": problem_id,
-                    "system_message": system_message,
-                    "prompt": problem["prompt"],
-                }) + "\n")
-            print(f"[{i + 1}/{len(problems)}] {problem_id} — prompt saved")
-            sys.stdout.flush()
-
-        if args.debug:
-            return {"problem_id": problem_id, "skipped": True}
-
-        container_id = None
-        if container_queue is not None:
-            container_id = container_queue.get()
-        try:
-            response_data = run_single_problem(
-                problem,
-                i,
-                args.provider,
-                args.model,
-                reasoning_effort=args.reasoning_effort,
-                container_id=container_id,
-                stream=(args.parallel == 1),
-                api_timeout_seconds=api_timeout_seconds,
-                empty_retries=args.empty_retries,
-            )
-        finally:
-            if container_queue is not None and container_id is not None:
-                container_queue.put(container_id)
-
-        # Save response immediately (thread-safe)
-        with write_lock:
-            with open(responses_path, "a") as f:
-                f.write(json.dumps(response_data) + "\n")
-            print(f"  {problem_id} — response saved")
-            sys.stdout.flush()
-
-        return response_data
-
-    try:
-        with ThreadPoolExecutor(max_workers=args.parallel) as executor:
-            futures = {
-                executor.submit(process_problem, i, problem): problem["id"]
-                for i, problem in pending
+    indexed = load_run_problems(_project_root, config, args.dataset, args.data_file)
+    # Old tmux runs sometimes scored a partial run and recorded failed requests
+    # alongside the scores. A finished summary identifies the attempted selection.
+    prior = []
+    saved_ids = config.get("problem_ids")
+    if args.resume and not saved_ids and (directory / "evaluation.jsonl").exists():
+        with (directory / "evaluation.jsonl").open() as f:
+            prior = [json.loads(line) for line in f if line.strip()]
+        if (directory / "summary.json").exists():
+            attempted = {row.get("problem_id") for row in prior}
+            if attempted - indexed.keys():
+                raise ValueError("Prior evaluation contains unknown problem IDs")
+            saved_ids = [pid for pid in indexed if pid in attempted]
+    ids = select_problems(args, indexed, saved_ids)
+    if not args.resume:
+        directory = create_run_folder(args.provider, args.model, _project_root / "results")
+    config.setdefault("run_id", uuid.uuid4().hex[:8])
+    config.setdefault("timestamp", datetime.now().isoformat())
+    config.update(provider=args.provider, model=args.model, reasoning_effort=args.reasoning_effort,
+                  tools=args.tools, parallel=args.parallel, empty_retries=args.empty_retries,
+                  api_timeout_minutes=minutes, output_dir=str(directory), problem_ids=ids)
+    path = directory / "responses.jsonl"
+    completed, empty = load_responses(path, config) if path.exists() else ({}, set())
+    if (completed.keys() | empty) - set(ids):
+        raise ValueError("Saved responses include problems outside the selected set")
+    pending = [indexed[pid] for pid in ids if pid not in completed]
+    if not args.debug and (pending or args.evaluate):
+        scores = directory / "evaluation.jsonl"
+        summary = directory / "summary.json"
+        if scores.exists() or summary.exists():
+            failed = {
+                row.get("problem_id") for row in prior
+                if row.get("error_type") == "runtime" or row.get("problem_id") in empty
             }
-            num_errors = 0
-            try:
-                for future in as_completed(futures):
-                    problem_id = futures[future]
-                    try:
-                        future.result()
-                        num_generated += 1
-                        print(f"  Progress: {num_generated}/{len(pending)} responses saved ({num_errors} errors)")
-                        sys.stdout.flush()
-                    except Exception as e:
-                        num_errors += 1
-                        print(f"\n  {problem_id}")
-                        print(f"        ERROR - {type(e).__name__}: {str(e)[:60]}")
-                        sys.stdout.flush()
+            scored = {row.get("problem_id") for row in prior} - failed
+            if not failed or failed - set(ids) or scored - completed.keys():
+                raise ValueError("Run already evaluated. To rescore, use evaluate_responses.py with --force.")
+            backup = directory / f"previous_evaluation_{uuid.uuid4().hex[:8]}"
+            backup.mkdir()
+            for path in (scores, summary):
+                if path.exists():
+                    path.rename(backup / path.name)
+            print(f"Preserved previous results in {backup}")
+    if not (args.resume and args.debug):
+        staged = directory / "config.json.tmp"
+        staged.write_text(json.dumps(config, indent=2) + "\n")
+        staged.replace(directory / "config.json")
+    return directory, pending, minutes
 
-                        # Look up real index and title for this problem
-                        err_index = problem_id_to_index.get(problem_id, -1)
-                        err_problem = next((p for p in problems if p["id"] == problem_id), {})
-                        eval_result = {
-                            "problem_id": problem_id,
-                            "problem_index": err_index,
-                            "problem_title": err_problem.get("id", ""),
-                            "mode": err_problem.get("evaluation_mode", "unknown"),
-                            "error_type": "runtime",
-                            "error_message": f"{type(e).__name__}: {str(e)}",
-                        }
-                        with write_lock:
-                            with open(evaluations_path, "a") as f:
-                                f.write(json.dumps(eval_result) + "\n")
-            except KeyboardInterrupt:
-                print("\n\nInterrupted. Progress saved. Resume with:")
-                print(f"  uv run scripts/run_benchmark.py --resume {output_dir}")
-                executor.shutdown(wait=False, cancel_futures=True)
-                sys.exit(130)
-    finally:
-        if keepalive_stop is not None:
-            keepalive_stop.set()
-        if keepalive_thread is not None:
-            keepalive_thread.join(timeout=10)
-        if openai_containers and mgmt_client is not None:
-            print(f"\nCleaning up {len(openai_containers)} containers...")
-            sys.stdout.flush()
-            for cid in openai_containers:
+
+def generate(args, directory, pending, minutes):
+    lock = threading.Lock()
+
+    def append(filename, row):
+        with lock, (directory / filename).open("a+b") as f:
+            if f.tell():
+                f.seek(-1, os.SEEK_END)
+                if f.read(1) != b"\n":
+                    f.write(b"\n")
+            f.write((json.dumps(row) + "\n").encode())
+
+    def process(index, problem):
+        mode = problem.get("evaluation_mode")
+        append("prompts.jsonl", {
+            "problem_id": problem["id"],
+            "system_message": SYSTEM_MESSAGES.get(mode, SYSTEM_MESSAGES["ground_truth_computable"]),
+            "prompt": problem["prompt"],
+        })
+        if not args.debug:
+            row = run_single_problem(
+                problem, index, args.provider, args.model, reasoning_effort=args.reasoning_effort,
+                tools=args.tools, stream=args.parallel == 1, empty_retries=args.empty_retries,
+                api_timeout_seconds=None if minutes is None else minutes * 60,
+            )
+            append("responses.jsonl", row)
+
+    failures = 0
+    with ThreadPoolExecutor(max_workers=args.parallel) as pool:
+        jobs = {pool.submit(process, i, p): p["id"] for i, p in pending}
+        try:
+            for n, job in enumerate(as_completed(jobs), 1):
+                label = f"[{n}/{len(jobs)}] {jobs[job]}"
                 try:
-                    mgmt_client.containers.delete(cid)
-                except Exception:
-                    pass
+                    job.result()
+                except Exception as exc:
+                    failures += 1
+                    print(f"{label} failed: {exc}", file=sys.stderr, flush=True)
+                else:
+                    print(f"{label} {'prompt' if args.debug else 'response'} saved", flush=True)
+        except KeyboardInterrupt:
+            for job in jobs:
+                job.cancel()
+            raise
+    return failures
 
-    # Print generation summary
-    end_time = datetime.now()
-    duration = (end_time - start_time).total_seconds()
 
-    print_generation_summary(num_generated, len(problems), duration, output_dir)
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=DEFAULT_MODELS, help="Default: openrouter")
+    parser.add_argument("--model", help="Defaults: " + ", ".join(f"{k}={v}" for k, v in DEFAULT_MODELS.items()))
+    parser.add_argument("--reasoning-effort", choices=REASONING_EFFORTS, help="Default: high, model-specific for Gemini")
+    parser.add_argument("--tools", action="store_true", default=None,
+                        help="Enable web search on direct OpenAI or code execution and search on Gemini")
+    add_dataset_argument(parser, default=None)
+    parser.add_argument("--data-file", help="Custom problems JSON file")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--problem", "--problems", help="Exact problem ID or comma-separated IDs")
+    selection.add_argument("--range", help="Inclusive zero-based indices, e.g. 0-9")
+    selection.add_argument("--all", action="store_true", help="Select the full dataset when resuming older runs")
+    parser.add_argument("--resume", type=Path, metavar="DIR", help="Generate missing responses for a saved run")
+    parser.add_argument("--parallel", type=int, help="Concurrent generation requests (default: 1)")
+    parser.add_argument("--api-timeout-minutes", help="Minutes per request or none (default: 75, none for OpenAI Pro)")
+    parser.add_argument("--empty-retries", type=int, help="Retries for empty responses (default: 1)")
+    parser.add_argument("--debug", action="store_true", help="Only save prompts, without making API calls")
+    parser.add_argument("--evaluate", action="store_true", help="Score this run after successful generation")
+    args = parser.parse_args(argv)
+    try:
+        directory, pending, minutes = prepare_run(args)
+    except (OSError, ValueError, argparse.ArgumentTypeError) as exc:
+        parser.error(str(exc))
+
+    print(f"{args.provider} / {args.model} | effort {args.reasoning_effort} | tools {args.tools} | "
+          f"{len(pending)} pending | parallel {args.parallel} | timeout {format_timeout_minutes(minutes)}")
+    print(f"Run directory: {directory}", flush=True)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        failures = generate(args, directory, pending, minutes)
+    except KeyboardInterrupt:
+        print(f"Interrupted. Resume with --resume {directory}", file=sys.stderr)
+        sys.exit(130)
+    if failures:
+        print(f"{failures} generation failure(s). Resume with --resume {directory}", file=sys.stderr)
+        sys.exit(1)
+    if args.evaluate and not args.debug:
+        from evaluate_responses import main as evaluate_main
+        evaluate_main([str(directory)])
     sys.exit(0)
 
 
