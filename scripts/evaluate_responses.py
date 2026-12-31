@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate the saved responses from one HorizonMath run."""
+"""Evaluate saved HorizonMath responses with Harbor or the standalone evaluator."""
 
 import argparse
 import json
@@ -148,6 +148,7 @@ def main(argv=None):
     add_dataset_argument(parser, default=None)
     parser.add_argument("--baselines-file", default="data/baselines.json")
     parser.add_argument("--force", action="store_true", help="Replace existing scores after evaluation")
+    parser.add_argument("--local", action="store_true", help="Run submissions on this host instead of in Harbor")
     args = parser.parse_args(argv)
     directory = args.results_dir
     outputs = ("evaluation.jsonl", "summary.json")
@@ -178,20 +179,31 @@ def main(argv=None):
         baselines_path = _project_root / args.baselines_file
         if not baselines_path.is_file():
             raise ValueError(f"Missing baselines file: {baselines_path}")
-        baselines = load_baselines(baselines_path)
+        if args.local:
+            baselines = load_baselines(baselines_path)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 
     start = datetime.now()
     evaluations = []
     print(f"Evaluating {len(responses)} responses in {directory}")
+    if not args.local:
+        from harbor_adapter.runner import grade_responses
+
+        try:
+            graded = grade_responses(directory, config, responses, baselines_path)
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            parser.error(str(exc))
     # Keep previous scores intact if a forced re-evaluation is interrupted.
     with TemporaryDirectory(dir=directory) as staging:
         with (Path(staging) / "evaluation.jsonl").open("w") as f:
             for n, (pid, response) in enumerate(responses.items()):
                 index, problem = indexed[pid]
                 text = response["response"]
-                row = _sanitize_for_json(evaluate_response(problem, index, text, baselines))
+                if args.local:
+                    row = _sanitize_for_json(evaluate_response(problem, index, text, baselines))
+                else:
+                    row = graded[pid]
                 evaluations.append(row)
                 f.write(json.dumps(row) + "\n")
                 print(format_summary_line(n, len(responses), problem, row), flush=True)

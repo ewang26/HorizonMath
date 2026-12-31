@@ -19,3 +19,5 @@ results/
 
 # Generated reports and paper artifacts
 output/
+/jobs/
+/harbor-tasks/

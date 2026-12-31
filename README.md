@@ -27,17 +27,21 @@
 
 HorizonMath is an evaluation of frontier reasoning models on predominantly unsolved mathematical research problems. It includes automatic verifiers for checking proposed answers without requiring formal verification such as Lean.
 
-## Setup
+## Run with Harbor
+
+[Harbor](HARBOR.md) is the default evaluator. Install Python 3.12 and uv, then start Docker with Compose v2. The first image build needs internet access. Try a known construction without any API keys.
 
 ```bash
-uv sync
+uv sync --locked
+uv run scripts/export_harbor.py --dataset expanded
+uv run harbor run -p harbor-tasks/expanded -a oracle -i sum_three_cubes_primitive_192
 ```
 
-Some validators require [SageMath](https://www.sagemath.org/). Install it separately (see the [installation guide](https://doc.sagemath.org/html/en/installation/index.html)). If Sage is not on your PATH, set `SAGE_CMD=/path/to/sage`.
+Expect a reward of 1. The [Harbor guide](HARBOR.md) covers standard agents, direct provider calls, saved responses, regrading and reporting. Harbor builds SageMath into the images for tasks that need it.
 
 Put API keys in a project-local `.env` file. Default runs use `OPENROUTER_API_KEY` for generation and `GEMINI_API_KEY` for reviewing numerically correct answers. For direct generation, set the key for the selected provider (`OPENAI_API_KEY`, `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`). Prompt previews and local validators need no keys.
 
-**Code execution.** Evaluation runs Python from model responses in a subprocess with a timeout. It can still access files and the network. Use an isolated environment for untrusted submissions.
+Use an isolated Docker host for untrusted submissions. The task images have network access by default.
 
 ## Problem Taxonomy
 
@@ -60,7 +64,7 @@ Solvability 0 problems have known solutions and serve as a verification step for
 
 ## Running the Benchmark
 
-Preview a prompt without API calls, then generate and evaluate one answer.
+Preview a prompt without API calls, then generate one answer and grade it with Harbor.
 
 ```bash
 uv run scripts/run_benchmark.py --problem diff_basis_upper --debug
@@ -92,9 +96,15 @@ uv run scripts/evaluate_responses.py results/my_run
 uv run scripts/aggregate_results.py results/part1 results/part2 -o results/combined
 ```
 
-Each run saves settings and problem IDs in `config.json`, prompts in `prompts.jsonl` and answers in `responses.jsonl`. Resume retries missing or empty answers. For older runs, resume can recover the attempted IDs from a completed evaluation. If the selection is unknown, repeat the original selection or specify `--all`. Evaluation writes `evaluation.jsonl` and `summary.json`. Use `--force` with `evaluate_responses.py` to replace prior scores.
+Each run saves settings and problem IDs in `config.json`, prompts in `prompts.jsonl` and answers in `responses.jsonl`. Resume retries missing or empty answers. For older runs, resume can recover the attempted IDs from a completed evaluation. If the selection is unknown, repeat the original selection or specify `--all`.
+
+Both `--evaluate` and `evaluate_responses.py` validate the saved selection, export those tasks and replay the answers through Harbor. They write `evaluation.jsonl` and `summary.json` in the run directory and keep the tasks and job under `harbor/run-*/`. If grading fails, fix the problem and rerun `evaluate_responses.py` without paying for generation again. Use `--force` to replace existing scores. [Numeric review](#numeric-review) can incur charges on each evaluation.
 
 For a detached run, `./scripts/tmux_run.sh` generates and evaluates with five parallel generation requests by default. It accepts the same selection flags. Use `--phase generate` for generation only or `--phase evaluate --resume results/my_run` to score saved answers.
+
+### Standalone evaluation
+
+For trusted submissions, add `--local` to `run_benchmark.py --evaluate` or `evaluate_responses.py` to run the standalone evaluator without Docker. This executes submitted Python in a subprocess on your machine with access to files and the network. Some local validators require [SageMath](https://doc.sagemath.org/html/en/installation/index.html). If Sage is outside your PATH, set `SAGE_CMD=/path/to/sage`.
 
 ### Numeric review
 

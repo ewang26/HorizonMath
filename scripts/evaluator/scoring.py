@@ -1,7 +1,7 @@
 """Scoring module for comparing numeric values and computing scores."""
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DecimalException
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
@@ -184,5 +184,5 @@ def _matching_digits_from_relative_error(expected: str, actual: str) -> int:
         import math
         digits = -float(rel_err.ln()) / math.log(10)
         return max(0, int(digits))
-    except (InvalidOperation, ZeroDivisionError, ValueError):
+    except (DecimalException, ZeroDivisionError, ValueError):
         return 0

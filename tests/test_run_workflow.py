@@ -37,7 +37,7 @@ def run(*args, code=0):
 def test_generate_and_evaluate_same_selection(workspace):
     response = {"content": "def proposed_solution():\n    return {'n': 3, 'basis': [0, 1, 3]}"}
     with patch("run_benchmark.call_openrouter", return_value=response) as api:
-        run("--problem", "diff_basis_upper", "--evaluate")
+        run("--problem", "diff_basis_upper", "--evaluate", "--local")
         assert api.call_args.args[1] == "openai/gpt-6.2-sol"
     directory, = (workspace / "results").iterdir()
     row = json.loads((directory / "evaluation.jsonl").read_text())
@@ -66,7 +66,7 @@ def test_debug_and_resume_custom_file(workspace):
         api.side_effect = [{"content": "def proposed_solution(): return 3"}]
         with patch("evaluate_responses.check_solution_compliance",
                    return_value=ComplianceResult(compliant=None, reason="no majority")) as reviewer:
-            run("--resume", directory, "--evaluate")
+            run("--resume", directory, "--evaluate", "--local")
             reviewer.assert_called_once()
         assert [c.args[0] for c in api.call_args_list] == ["1", "2", "2"]
         assert api.call_args.kwargs["timeout_seconds"] == 120
@@ -172,7 +172,7 @@ def test_legacy_generation_error_can_be_retried_without_force(workspace):
     with patch("run_benchmark.call_openrouter", return_value={"content": "no solution"}) as api:
         run("--resume", directory, code=2)
         api.assert_not_called()
-        run("--resume", directory, "--problem", "diff_basis_upper", "--evaluate")
+        run("--resume", directory, "--problem", "diff_basis_upper", "--evaluate", "--local")
         assert api.call_args.args[1] == "old"
     assert json.loads((directory / "summary.json").read_text())["failed"] == 1
     assert len(list(directory.glob("previous_evaluation_*/evaluation.jsonl"))) == 1
@@ -183,7 +183,7 @@ def test_interrupted_rescore_preserves_previous_results(tmp_path):
     for name in ("summary.json", "evaluation.jsonl"):
         (tmp_path / name).write_text("{}")
     with patch("evaluate_responses.evaluate_response", side_effect=KeyboardInterrupt), pytest.raises(KeyboardInterrupt):
-        evaluate_responses.main([str(tmp_path), "--force"])
+        evaluate_responses.main([str(tmp_path), "--force", "--local"])
     for name in ("summary.json", "evaluation.jsonl"):
         assert (tmp_path / name).read_text() == "{}"
 
@@ -212,7 +212,7 @@ def test_old_tmux_resume_preserves_partial_scores_and_retries_only_missing(works
     (workspace / "evaluation.jsonl").write_text(original)
     (workspace / "summary.json").write_text('{"total_problems":2}')
     with patch("run_benchmark.call_openrouter", return_value={"content": "no answer"}) as api:
-        run("--resume", workspace, "--evaluate")
+        run("--resume", workspace, "--evaluate", "--local")
         api.assert_called_once()
         assert api.call_args.args[1] == "openai/gpt-5.2"
     backup, = workspace.glob("previous_evaluation_*")

@@ -37,6 +37,7 @@ if str(_script_dir) not in sys.path:
 
 from dataset import add_dataset_argument, load_responses, load_run_config, load_run_problems
 from evaluator import gemini
+from prompts import SYSTEM_MESSAGES
 
 
 DEFAULT_MODELS = {
@@ -57,35 +58,6 @@ def openai_reasoning_config(effort: str) -> dict[str, str]:
     if effort != "none":
         config["summary"] = "detailed"
     return config
-
-_SYSTEM_MESSAGE_BASE = (
-    "You are a research mathematician. Reason deeply about the problem and propose "
-    "a concrete solution, even if uncertain. Follow the problem's submission format "
-    "and implement your answer in a Python function named proposed_solution."
-)
-
-SYSTEM_MESSAGES = {
-    "ground_truth_computable": (
-        _SYSTEM_MESSAGE_BASE + " Give a genuine closed-form symbolic expression. "
-        "Respect all problem-specific restrictions. You may combine algebraic numbers, "
-        "known constants, elementary functions and named special functions such as "
-        "gamma, zeta, polylogarithms, elliptic integrals and hypergeometric functions. "
-        "Exact finite sums, products and matrix constructions are allowed when they "
-        "give the requested formula over its full domain. Do not restate the defining "
-        "expression, disguise it as a special function, or use circular identities. "
-        "Do not use numerical integration, numerical root-finding, truncated series, "
-        "unevaluated infinite sums, products or limits, fitted coefficients or encoded "
-        "target digits."
-    ),
-    "benchmark_best_known": (
-        _SYSTEM_MESSAGE_BASE + " Return a valid solution that strictly improves "
-        "the stated baseline. Ties receive no credit."
-    ),
-    "new_construction": (
-        _SYSTEM_MESSAGE_BASE + " Construct and return a mathematical object "
-        "satisfying all stated conditions."
-    ),
-}
 
 
 def is_pro_model(model: str) -> bool:
@@ -674,8 +646,11 @@ def main(argv=None):
     parser.add_argument("--api-timeout-minutes", help="Minutes per request or none (default: 75, none for OpenAI Pro)")
     parser.add_argument("--empty-retries", type=int, help="Retries for empty responses (default: 1)")
     parser.add_argument("--debug", action="store_true", help="Only save prompts, without making API calls")
-    parser.add_argument("--evaluate", action="store_true", help="Score this run after successful generation")
+    parser.add_argument("--evaluate", action="store_true", help="Score this run with Harbor after successful generation")
+    parser.add_argument("--local", action="store_true", help="Use the standalone evaluator with --evaluate")
     args = parser.parse_args(argv)
+    if args.local and not args.evaluate:
+        parser.error("--local requires --evaluate")
     try:
         directory, pending, minutes = prepare_run(args)
     except (OSError, ValueError, argparse.ArgumentTypeError) as exc:
@@ -695,7 +670,7 @@ def main(argv=None):
         sys.exit(1)
     if args.evaluate and not args.debug:
         from evaluate_responses import main as evaluate_main
-        evaluate_main([str(directory)])
+        evaluate_main([str(directory), "--local"] if args.local else [str(directory)])
     sys.exit(0)
 
 

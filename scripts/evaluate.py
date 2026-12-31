@@ -23,8 +23,10 @@ Usage:
 
 import argparse
 import json
+import multiprocessing
+import os
+import signal
 import sys
-from concurrent.futures import ProcessPoolExecutor, TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Optional
@@ -39,9 +41,20 @@ EXECUTION_TIMEOUT = 300  # 5 minutes
 VALIDATOR_TIMEOUT = 600  # 10 minutes
 
 
-def _run_validator(validator_func, solution):
-    """Run a validator function in a subprocess-friendly way."""
-    return validator_func(solution)
+def _run_validator(validator_func, solution, sender):
+    """Return the validator's result over a one-way pipe."""
+    if os.name == "posix":
+        # Include child processes such as Sage in the validator's deadline.
+        os.setsid()
+
+    from validators import failure
+
+    with sender:
+        try:
+            result = validator_func(solution)
+        except Exception as e:
+            result = failure(f"Validator subprocess error: {type(e).__name__}: {e}")
+        sender.send(result)
 
 
 def run_validator_with_timeout(validator_func, solution, timeout=VALIDATOR_TIMEOUT):
@@ -52,16 +65,40 @@ def run_validator_with_timeout(validator_func, solution, timeout=VALIDATOR_TIMEO
     """
     from validators import failure
 
-    executor = ProcessPoolExecutor(max_workers=1)
-    try:
-        future = executor.submit(_run_validator, validator_func, solution)
-        return future.result(timeout=timeout)
-    except FuturesTimeoutError:
-        return failure(f"Validator timed out after {timeout}s")
-    except Exception as e:
-        return failure(f"Validator subprocess error: {type(e).__name__}: {e}")
-    finally:
-        executor.shutdown(wait=False, cancel_futures=True)
+    # Cancelling a running executor future leaves the worker alive and can
+    # block interpreter shutdown long past the verifier's deadline.
+    receiver, sender = multiprocessing.Pipe(duplex=False)
+    with receiver, sender:
+        worker = multiprocessing.Process(
+            target=_run_validator, args=(validator_func, solution, sender)
+        )
+        try:
+            worker.start()
+        except Exception as e:
+            # Spawn can fail while serializing the validator or its inputs.
+            worker.close()
+            return failure(f"Validator subprocess error: {type(e).__name__}: {e}")
+        sender.close()
+        try:
+            if not receiver.poll(timeout):
+                return failure(f"Validator timed out after {timeout}s")
+            result = receiver.recv()
+            worker.join(timeout=1)
+            return result
+        except EOFError:
+            return failure("Validator subprocess exited without a result")
+        finally:
+            if worker.is_alive():
+                if os.name == "posix":
+                    try:
+                        os.killpg(worker.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        # The timeout may have expired before setsid().
+                        worker.kill()
+                else:
+                    worker.kill()
+            worker.join()
+            worker.close()
 
 
 @dataclass

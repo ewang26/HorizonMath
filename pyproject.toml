@@ -27,8 +27,10 @@ build-backend = "hatchling.build"
 
 [tool.uv]
 package = false
+default-groups = ["dev", "harbor"]
 
 [dependency-groups]
+harbor = ["harbor==0.32.0"]
 dev = [
     "pytest>=9.0.2",
 ]

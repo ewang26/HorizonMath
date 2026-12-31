@@ -11,6 +11,9 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Optional
 
+# The standalone helper can run without importing the evaluator package.
+if __package__:
+    from .code_extraction import PythonSource
 
 _TRANSPORT_TYPE_KEY = "__exact_witness_type__"
 
@@ -120,8 +123,30 @@ def execute_sandboxed(
     Returns:
         ExecutionResult with status, output, error message, and execution time
     """
+    if __package__ and isinstance(code, PythonSource):
+        # Compile the module only inside the submission subprocess. Its own
+        # namespace keeps future imports legal and skips script-only self-tests.
+        code = f"""
+import types
+solution = types.ModuleType("solution")
+sys.modules["solution"] = solution
+solution.__file__ = "solution.py"
+solution.mp = mp
+exec(compile({code!r}, solution.__file__, "exec"), solution.__dict__)
+proposed_solution = solution.proposed_solution
+"""
+
     if test_points is not None:
-        # Multi-point evaluation mode
+        # Only pass arguments to the child. Keep malformed point failures in
+        # the same ExecutionResult format as errors in the child.
+        try:
+            arguments = [point["args"] for point in test_points]
+        except (KeyError, TypeError) as exc:
+            return ExecutionResult(
+                status=ExecutionStatus.RUNTIME_ERROR,
+                error_message=f"EXECUTION_ERROR: {type(exc).__name__}: {exc}",
+                execution_time_ms=0,
+            )
         wrapper_code = f'''
 import sys, json
 sys.setrecursionlimit(10000)
@@ -133,7 +158,7 @@ mp.dps = {precision_dps}
 
 if __name__ == "__main__":
     try:
-        test_points = {[tp["args"] for tp in test_points]!r}
+        test_points = {arguments!r}
         results = []
         for tp in test_points:
             args = [mp.mpf(a) if isinstance(a, str) else a for a in tp]
@@ -284,20 +309,37 @@ if __name__ == "__main__":
 
     # Avoid passing the runner's API credentials or project directory to submissions.
     env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT") if key in os.environ}
+    user = os.getenv("HORIZONMATH_SUBMISSION_USER")
     start_time = time.time()
     try:
-        with tempfile.TemporaryDirectory() as workdir:
-            script = Path(workdir) / "solution.py"
-            script.write_text(wrapper_code)
+        if user:
+            # Harbor runs in a fresh verifier container. Drop privileges and
+            # send code over stdin so the submission cannot access the tests.
             result = subprocess.run(
-                [get_python_executable(), str(script)],
-                cwd=workdir,
-                env={**env, "HOME": workdir},
-                stdin=subprocess.DEVNULL,
+                [get_python_executable(), "-I", "-"],
+                input=wrapper_code,
+                user=user,
+                group="nogroup",
+                extra_groups=[],
+                cwd="/tmp",
+                env={"PATH": os.defpath, "HOME": "/tmp", "LANG": "C.UTF-8"},
                 capture_output=True,
                 text=True,
                 timeout=timeout,
             )
+        else:
+            with tempfile.TemporaryDirectory() as workdir:
+                script = Path(workdir) / "solution.py"
+                script.write_text(wrapper_code)
+                result = subprocess.run(
+                    [get_python_executable(), str(script)],
+                    cwd=workdir,
+                    env={**env, "HOME": workdir},
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                )
         execution_time_ms = int((time.time() - start_time) * 1000)
 
         if result.returncode != 0:
@@ -331,6 +373,9 @@ if __name__ == "__main__":
             execution_time_ms=execution_time_ms
         )
     except Exception as e:
+        # A failed launch in the verifier is an infrastructure error.
+        if user and not isinstance(e, UnicodeError):
+            raise
         execution_time_ms = int((time.time() - start_time) * 1000)
         return ExecutionResult(
             status=ExecutionStatus.RUNTIME_ERROR,

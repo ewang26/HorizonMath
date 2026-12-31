@@ -6,6 +6,10 @@ from enum import Enum
 from typing import Optional, List, Tuple
 
 
+class PythonSource(str):
+    """A complete Python module supplied as a file, without Markdown framing."""
+
+
 class ExtractionStatus(Enum):
     """Status of code extraction."""
     SUCCESS = "success"
@@ -172,6 +176,11 @@ def extract_proposed_solution(llm_output: str) -> ExtractionResult:
             status=ExtractionStatus.NO_FUNCTION_FOUND,
             error_message="Empty LLM output"
         )
+
+    # A file is already the exact code to execute and review. Parsing it as
+    # Markdown could lose helpers, docstrings or valid Python syntax.
+    if isinstance(llm_output, PythonSource):
+        return ExtractionResult(status=ExtractionStatus.SUCCESS, code=llm_output)
 
     # Strategy 1: Extract from markdown code blocks
     code_blocks = _extract_code_blocks(llm_output)
