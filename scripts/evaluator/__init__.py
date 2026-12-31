@@ -1,4 +1,4 @@
-"""Evaluation harness for OpenMath LLM solutions."""
+"""Evaluation harness for HorizonMath LLM solutions."""
 
 from .code_extraction import extract_proposed_solution, ExtractionResult, ExtractionStatus
 from .sandbox import execute_sandboxed, ExecutionResult, ExecutionStatus

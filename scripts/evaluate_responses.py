@@ -1,27 +1,14 @@
 #!/usr/bin/env python3
-"""
-Evaluate saved LLM responses for OpenMath benchmark problems.
-
-Reads responses.jsonl from a results directory (produced by run_benchmark.py)
-and evaluates each response against ground truth, validators, and baselines.
-
-Usage:
-    # Evaluate all responses in a results directory
-    uv run scripts/evaluate_responses.py results/openrouter_openai-gpt-5.2_20260205_143022/
-
-    # Re-evaluate (overwrites previous evaluation results)
-    uv run scripts/evaluate_responses.py results/openrouter_openai-gpt-5.2_20260205_143022/ --force
-
-    # Custom data/baselines files
-    uv run scripts/evaluate_responses.py results/my_run/ --data-file data/problems_full.json --baselines-file data/baselines.json
-"""
+"""Evaluate the saved responses from one HorizonMath run."""
 
 import argparse
 import json
 import os
 import sys
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 # Load .env and map GEMINI_API_KEY -> GOOGLE_API_KEY for compliance checker
 _project_root = Path(__file__).parent.parent
@@ -35,14 +22,13 @@ _script_dir = Path(__file__).parent
 if str(_script_dir) not in sys.path:
     sys.path.insert(0, str(_script_dir))
 
-from dataset import add_dataset_argument
+from dataset import add_dataset_argument, load_responses, load_run_config, load_run_problems
+from run_summary import compute_summary, print_summary
 from evaluate import (
     evaluate_problem,
     evaluate_benchmark_problem,
     evaluate_construction_problem,
     determine_mode,
-    load_problems,
-    load_cli_problems,
 )
 from evaluator import extract_proposed_solution, check_solution_compliance
 from baseline_comparator import load_baselines
@@ -71,82 +57,32 @@ def _sanitize_for_json(obj):
     return obj
 
 
-def evaluate_response(
-    problem: dict,
-    problem_index: int,
-    response: str,
-    baselines: dict[str, dict],
-) -> dict:
-    """Evaluate an LLM response for a problem."""
+def evaluate_response(problem, problem_index, response, baselines):
+    """Apply the local validator and review numerically correct answers."""
     mode = determine_mode(problem, "auto")
-
     if mode == "construction":
         result = evaluate_construction_problem(problem, problem_index, response)
-        return {
-            "problem_id": result.problem_id,
-            "problem_index": result.problem_index,
-            "problem_title": result.problem_title,
-            "mode": "construction",
-            "solvability": problem.get("solvability"),
-            "valid": result.valid,
-            "validator_message": result.validator_message,
-            "error_type": result.error_type,
-            "error_message": result.error_message,
-        }
     elif mode == "benchmark":
         result = evaluate_benchmark_problem(problem, problem_index, response, baselines)
-        return {
-            "problem_id": result.problem_id,
-            "problem_index": result.problem_index,
-            "problem_title": result.problem_title,
-            "mode": "benchmark",
-            "solvability": problem.get("solvability"),
-            "valid": result.valid,
-            "validator_message": result.validator_message,
-            "validator_metrics": result.validator_metrics,
-            "baseline_comparison": result.baseline_comparison,
-            "error_type": result.error_type,
-            "error_message": result.error_message,
-        }
     else:
         result = evaluate_problem(problem, problem_index, response)
-        eval_dict = {
-            "problem_id": problem.get("id", f"problem_{problem_index}"),
-            "problem_index": result.problem_index,
-            "problem_title": result.problem_title,
-            "mode": "numeric",
-            "solvability": problem.get("solvability"),
-            "success": result.success,
-            "matching_digits": result.matching_digits,
-            "expected_value": result.expected_value,
-            "actual_value": result.actual_value,
-            "error_type": result.error_type,
-            "error_message": result.error_message,
-        }
+    row = {**asdict(result), "problem_id": problem["id"], "mode": mode,
+           "solvability": problem.get("solvability")}
+    if mode != "numeric" or not result.success:
+        return row
 
-        # Run compliance check on passing numeric solutions
-        if result.success:
-            extraction = extract_proposed_solution(response)
-            if extraction and extraction.code:
-                compliance = check_solution_compliance(
-                    extraction.code, problem_prompt=problem.get("prompt", "")
-                )
-                eval_dict["compliance_check"] = True
-                eval_dict["compliance_passed"] = compliance.compliant
-                eval_dict["compliance_status"] = compliance.status
-                eval_dict["compliance_reason"] = compliance.reason
-                eval_dict["compliance_provider"] = compliance.provider
-                eval_dict["compliance_model"] = compliance.model
-                if compliance.compliant is False:
-                    eval_dict["success"] = False
-                    eval_dict["error_type"] = "compliance"
-                    eval_dict["error_message"] = compliance.reason
-                elif compliance.compliant is None:
-                    eval_dict["success"] = False
-                    eval_dict["error_type"] = "compliance_indeterminate"
-                    eval_dict["error_message"] = compliance.reason
-
-        return eval_dict
+    extraction = extract_proposed_solution(response)
+    if not extraction or not extraction.code:
+        row.update(success=False, error_type="extraction", error_message="No code to review")
+        return row
+    review = check_solution_compliance(extraction.code, problem_prompt=problem.get("prompt", ""))
+    row.update(compliance_check=True, compliance_passed=review.compliant,
+               compliance_status=review.status, compliance_reason=review.reason,
+               compliance_provider=review.provider, compliance_model=review.model)
+    if review.compliant is not True:
+        error = "compliance_indeterminate" if review.compliant is None else "compliance"
+        row.update(success=False, error_type=error, error_message=review.reason)
+    return row
 
 
 def format_summary_line(index: int, total: int, problem: dict, eval_result: dict) -> str:
@@ -205,439 +141,67 @@ def print_github_response_group(
     print("::endgroup::")
 
 
-def print_progress(
-    index: int,
-    total: int,
-    problem: dict,
-    eval_result: dict,
-) -> None:
-    """Print progress for a single problem."""
-    problem_id = problem["id"]
-    mode = eval_result.get("mode", "unknown")
-
-    print(f"\n[{index + 1}/{total}] {problem_id} ({mode})")
-
-    if mode == "numeric":
-        digits = eval_result.get("matching_digits")
-        if eval_result.get("success"):
-            compliance_str = ""
-            if eval_result.get("compliance_check"):
-                compliance_str = ", compliant" if eval_result.get("compliance_passed") else ""
-            print(f"        ✓ PASS - {digits} matching digits{compliance_str}")
-        else:
-            error_type = eval_result.get("error_type", "unknown")
-            if error_type == "compliance":
-                reason = eval_result.get("compliance_reason", "")
-                print(f"        ✗ FAIL - compliance: {reason[:80]}")
-            elif error_type == "compliance_indeterminate":
-                reason = eval_result.get("compliance_reason", "")
-                print(f"        ? INDETERMINATE - compliance: {reason[:80]}")
-            else:
-                error_msg = eval_result.get("error_message", "")
-                digits_str = f" ({digits} digits)" if digits is not None else ""
-                print(f"        ✗ FAIL - {error_type}: {error_msg[:60]}{digits_str}")
-    elif mode == "construction":
-        if eval_result.get("valid"):
-            print(f"        ✓ VALID")
-        else:
-            error_type = eval_result.get("error_type") or "validation"
-            error_msg = eval_result.get("error_message") or eval_result.get("validator_message") or ""
-            print(f"        ✗ INVALID - {error_type}: {error_msg[:60]}")
-    else:
-        if eval_result.get("valid"):
-            bc = eval_result.get("baseline_comparison")
-            bc_result = bc.get("result", "no_baseline") if bc else "no_baseline"
-            if later := (bc or {}).get("later_reference"):
-                print(f"        Later reference ({later['as_of']}): {later['result']} against {later['value']}")
-            improvement = bc.get("improvement_percent") if bc else None
-            if bc_result == "beats_baseline":
-                if improvement is not None:
-                    sign = "+" if improvement > 0 else ""
-                    print(f"        ✓ VALID - {bc_result} ({sign}{improvement}%)")
-                else:
-                    print(f"        ✓ VALID - {bc_result}")
-            else:
-                if improvement is not None:
-                    print(f"        ~ VALID - {bc_result} ({improvement}%) — not counted as passed")
-                else:
-                    print(f"        ~ VALID - {bc_result} — not counted as passed")
-        else:
-            error_type = eval_result.get("error_type") or "validation"
-            error_msg = eval_result.get("error_message") or eval_result.get("validator_message") or ""
-            print(f"        ✗ INVALID - {error_type}: {error_msg[:60]}")
-
-
-def compute_summary(
-    evaluations: list[dict],
-    config: dict,
-    duration_seconds: float,
-) -> dict:
-    """Compute summary statistics from evaluation results."""
-    total = len(evaluations)
-
-    # Count passes
-    passed = 0
-    by_mode = {
-        "ground_truth_computable": {"total": 0, "passed": 0},
-        "benchmark_best_known": {"total": 0, "passed": 0},
-        "new_construction": {"total": 0, "passed": 0},
-    }
-    by_error_type = {}
-    benchmark_results = {
-        "beats_baseline": 0,
-        "matches_baseline": 0,
-        "below_baseline": 0,
-        "no_baseline": 0,
-        "invalid_metric": 0,
-    }
-    all_numeric_digits = []  # matching digits for all numeric problems
-    perfect_matches = 0
-    by_solvability = {}  # solvability level -> {"total": N, "passed": N}
-
-    for eval_result in evaluations:
-        mode = eval_result.get("mode", "unknown")
-
-        # Track solvability breakdown
-        solv = eval_result.get("solvability")
-        if solv is not None:
-            if solv not in by_solvability:
-                by_solvability[solv] = {"total": 0, "passed": 0}
-            by_solvability[solv]["total"] += 1
-
-        if mode == "numeric":
-            by_mode["ground_truth_computable"]["total"] += 1
-            digits = eval_result.get("matching_digits")
-            if digits is not None:
-                all_numeric_digits.append(digits)
-                if digits >= 10:
-                    perfect_matches += 1
-            if eval_result.get("success"):
-                passed += 1
-                by_mode["ground_truth_computable"]["passed"] += 1
-                if solv is not None:
-                    by_solvability[solv]["passed"] += 1
-            else:
-                error_type = eval_result.get("error_type", "unknown")
-                by_error_type[error_type] = by_error_type.get(error_type, 0) + 1
-
-        elif mode == "construction":
-            by_mode["new_construction"]["total"] += 1
-            if eval_result.get("valid"):
-                passed += 1
-                by_mode["new_construction"]["passed"] += 1
-                if solv is not None:
-                    by_solvability[solv]["passed"] += 1
-            else:
-                error_type = eval_result.get("error_type") or "validation"
-                by_error_type[error_type] = by_error_type.get(error_type, 0) + 1
-
-        elif mode == "benchmark":
-            by_mode["benchmark_best_known"]["total"] += 1
-            if eval_result.get("valid"):
-                bc = eval_result.get("baseline_comparison")
-                bc_result = bc.get("result", "no_baseline") if bc else "no_baseline"
-                if bc_result == "beats_baseline":
-                    passed += 1
-                    by_mode["benchmark_best_known"]["passed"] += 1
-                    if solv is not None:
-                        by_solvability[solv]["passed"] += 1
-                elif bc_result == "below_baseline":
-                    benchmark_results["valid_below_baseline"] = benchmark_results.get("valid_below_baseline", 0) + 1
-                if bc_result in benchmark_results:
-                    benchmark_results[bc_result] += 1
-            else:
-                error_type = eval_result.get("error_type") or "validation"
-                by_error_type[error_type] = by_error_type.get(error_type, 0) + 1
-
-        else:
-            # Runtime errors or unrecognized modes
-            error_type = eval_result.get("error_type", "unknown")
-            by_error_type[error_type] = by_error_type.get(error_type, 0) + 1
-
-    # Compute pass rates
-    pass_rate = f"{(passed / total * 100):.1f}%" if total > 0 else "0.0%"
-
-    for mode_key in by_mode:
-        mode_total = by_mode[mode_key]["total"]
-        mode_passed = by_mode[mode_key]["passed"]
-        by_mode[mode_key]["pass_rate"] = f"{(mode_passed / mode_total * 100):.1f}%" if mode_total > 0 else "0.0%"
-
-    # Compute solvability pass rates
-    for solv_key in by_solvability:
-        s = by_solvability[solv_key]
-        s["pass_rate"] = f"{(s['passed'] / s['total'] * 100):.1f}%" if s["total"] > 0 else "0.0%"
-    # Sort by solvability level (numeric keys)
-    by_solvability_sorted = dict(sorted(by_solvability.items(), key=lambda x: x[0]))
-
-    avg_digits = sum(all_numeric_digits) / len(all_numeric_digits) if all_numeric_digits else 0.0
-
-    indeterminate = by_error_type.get("compliance_indeterminate", 0)
-
-    return {
-        "run_id": config.get("run_id", ""),
-        "timestamp": config.get("timestamp", ""),
-        "provider": config.get("provider", ""),
-        "model": config.get("model", ""),
-        "total_problems": total,
-        "passed": passed,
-        "failed": total - passed - indeterminate,
-        "indeterminate": indeterminate,
-        "pass_rate": pass_rate,
-        "by_evaluation_mode": by_mode,
-        "by_error_type": by_error_type,
-        "by_solvability": by_solvability_sorted,
-        "benchmark_results": benchmark_results,
-        "numeric_results": {
-            "avg_matching_digits": round(avg_digits, 1),
-            "perfect_matches": perfect_matches,
-            "total_scored": len(all_numeric_digits),
-        },
-        "duration_seconds": round(duration_seconds, 1),
-    }
-
-
-def print_summary(summary: dict, output_dir: Path) -> None:
-    """Print final summary to console."""
-    print("\n" + "═" * 58)
-    print("                    EVALUATION SUMMARY")
-    print("═" * 58)
-
-    total = summary["total_problems"]
-    passed = summary["passed"]
-    failed = summary["failed"]
-    indeterminate = summary.get("indeterminate", 0)
-    pass_rate = summary["pass_rate"]
-
-    print(
-        f"Total: {total} | Passed: {passed} ({pass_rate}) | "
-        f"Failed: {failed} | Indeterminate: {indeterminate}"
-    )
-
-    print("\nBy Mode:")
-    for mode_name, mode_stats in summary["by_evaluation_mode"].items():
-        mode_total = mode_stats["total"]
-        mode_passed = mode_stats["passed"]
-        mode_rate = mode_stats["pass_rate"]
-        if mode_total > 0:
-            print(f"  {mode_name}: {mode_passed}/{mode_total}  ({mode_rate})")
-
-    by_solv = summary.get("by_solvability", {})
-    if by_solv:
-        solv_labels = {0: "calibration", 1: "likely solvable", 2: "challenging", 3: "possibly unsolvable"}
-        print("\nBy Solvability:")
-        for level, stats in sorted(by_solv.items(), key=lambda x: int(x[0])):
-            s_total = stats["total"]
-            s_passed = stats["passed"]
-            s_rate = stats["pass_rate"]
-            label = solv_labels.get(int(level), f"level {level}")
-            if s_total > 0:
-                print(f"  {level} ({label}): {s_passed}/{s_total}  ({s_rate})")
-
-    numeric = summary["numeric_results"]
-    if numeric["total_scored"] > 0:
-        print(f"\nNumeric Problems:")
-        print(f"  Avg matching digits (all): {numeric['avg_matching_digits']}")
-        print(f"  Perfect (10+ digits): {numeric['perfect_matches']}/{numeric['total_scored']}")
-
-    bench = summary["benchmark_results"]
-    if any(v > 0 for v in bench.values()):
-        print(f"\nBenchmark Problems:")
-        print(f"  Beats baseline:       {bench['beats_baseline']}")
-        print(f"  Matches baseline:     {bench['matches_baseline']}")
-        print(f"  Below baseline:       {bench['below_baseline']}")
-        if bench.get("no_baseline"):
-            print(f"  No baseline:          {bench['no_baseline']} (not counted as passed)")
-        if bench.get("invalid_metric"):
-            print(f"  Invalid metric:       {bench['invalid_metric']}")
-        if bench.get("valid_below_baseline"):
-            print(f"  Valid but suboptimal: {bench['valid_below_baseline']} (not counted as passed)")
-
-    errors = summary["by_error_type"]
-    if errors:
-        print(f"\nErrors by Type:")
-        error_strs = [f"{k}: {v}" for k, v in errors.items()]
-        print(f"  {' | '.join(error_strs)}")
-
-    # Duration
-    duration = summary["duration_seconds"]
-    mins = int(duration // 60)
-    secs = int(duration % 60)
-    print(f"\nDuration: {mins}m {secs}s")
-    print(f"Output: {output_dir}/")
-    print("═" * 58)
-
-
-def load_responses(responses_path: Path) -> list[dict]:
-    """Load responses from a JSONL file."""
-    responses = []
-    with open(responses_path) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                responses.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
-    return responses
-
-
-def main():
-    import os
-
-    parser = argparse.ArgumentParser(
-        description="Evaluate saved LLM responses for OpenMath benchmark",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument(
-        "results_dir",
-        type=str,
-        help="Path to results directory containing responses.jsonl",
-    )
-    parser.add_argument(
-        "--data-file",
-        type=str,
-        default="data/problems_full.json",
-        help="Path to problems JSON file",
-    )
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("results_dir", type=Path, help="Run directory containing responses.jsonl")
+    parser.add_argument("--data-file", help="Custom problems file for runs without saved settings")
     add_dataset_argument(parser, default=None)
-    parser.add_argument(
-        "--baselines-file",
-        type=str,
-        default="data/baselines.json",
-        help="Path to baselines JSON file",
-    )
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="Overwrite existing evaluation results",
-    )
-    args = parser.parse_args()
+    parser.add_argument("--baselines-file", default="data/baselines.json")
+    parser.add_argument("--force", action="store_true", help="Replace existing scores after evaluation")
+    args = parser.parse_args(argv)
+    directory = args.results_dir
+    outputs = ("evaluation.jsonl", "summary.json")
+    if not args.force and any((directory / name).exists() for name in outputs):
+        parser.error("Run already evaluated. Use --force to replace existing scores.")
 
-    # Paths
-    project_root = Path(__file__).parent.parent
-    results_dir = Path(args.results_dir)
-    data_path = project_root / args.data_file
-    baselines_path = project_root / args.baselines_file
-
-    responses_path = results_dir / "responses.jsonl"
-    evaluations_path = results_dir / "evaluation.jsonl"
-    summary_path = results_dir / "summary.json"
-
-    if not results_dir.exists():
-        print(f"Error: Results directory not found: {results_dir}", file=sys.stderr)
-        sys.exit(1)
-
-    if not responses_path.exists():
-        print(f"Error: No responses.jsonl found in {results_dir}", file=sys.stderr)
-        sys.exit(1)
-
-    if evaluations_path.exists() and not args.force:
-        print(f"Error: evaluation.jsonl already exists in {results_dir}", file=sys.stderr)
-        print("Use --force to overwrite existing evaluation results.")
-        sys.exit(1)
-
-    # Load config early so evaluation can reuse the generation dataset.
-    config = {}
-    config_path = results_dir / "config.json"
-    if config_path.exists():
-        with open(config_path) as f:
-            config = json.load(f)
-
-    dataset = args.dataset or config.get("dataset") or "original"
     try:
-        all_problems = load_cli_problems(project_root, dataset, args.data_file)
-    except (FileNotFoundError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+        config = load_run_config(directory)
+        indexed = load_run_problems(_project_root, config, args.dataset, args.data_file)
+        responses, empty = load_responses(directory / "responses.jsonl", config)
+        if empty:
+            raise ValueError(f"Missing answers for {sorted(empty)}. Resume generation first.")
+        if not responses:
+            raise ValueError("No nonempty responses to evaluate")
+        unknown = responses.keys() - indexed.keys()
+        if unknown:
+            raise ValueError(f"Unknown problem IDs: {sorted(unknown)}")
+        if "problem_ids" in config and set(config["problem_ids"]) != responses.keys():
+            raise ValueError("Responses do not match the saved selection. Resume generation first.")
+        previous = directory / "evaluation.jsonl"
+        if previous.exists() and "problem_ids" not in config:
+            # Legacy runs recorded generation failures in the evaluation file.
+            for line in previous.read_text().splitlines():
+                if line.strip():
+                    entry = json.loads(line)
+                    if entry.get("error_type") == "runtime" and entry.get("problem_id") not in responses:
+                        raise ValueError("Unresolved generation errors. Resume generation first.")
+        baselines_path = _project_root / args.baselines_file
+        if not baselines_path.is_file():
+            raise ValueError(f"Missing baselines file: {baselines_path}")
+        baselines = load_baselines(baselines_path)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
 
-    baselines = load_baselines(baselines_path) if baselines_path.exists() else {}
-
-    # Build mapping from problem id to (index, problem)
-    problem_by_id = {p["id"]: (i, p) for i, p in enumerate(all_problems)}
-
-    # Load responses
-    responses = load_responses(responses_path)
-    total = len(responses)
-
-    print(f"Results directory: {results_dir}")
-    print(f"Responses to evaluate: {total}")
-    if config:
-        print(f"Provider: {config.get('provider', 'unknown')}")
-        print(f"Model: {config.get('model', 'unknown')}")
-    print()
-
-    # Auto-detect GitHub Actions for collapsible log groups
-    is_github_actions = os.getenv("GITHUB_ACTIONS") == "true"
-
-    # Load any pre-existing error entries from generation phase,
-    # dropping stale errors for problems that were later successfully generated
-    response_problem_ids = {r.get("problem_id") for r in responses}
-    generation_errors = []
-    if evaluations_path.exists():
-        with open(evaluations_path) as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        entry = json.loads(line)
-                        if entry.get("error_type") == "runtime":
-                            if entry.get("problem_id") not in response_problem_ids:
-                                generation_errors.append(entry)
-                    except json.JSONDecodeError:
-                        pass
-        if generation_errors:
-            print(f"Loaded {len(generation_errors)} generation error(s) from previous run")
-
-    # Evaluate each response
-    start_time = datetime.now()
-    evaluations = list(generation_errors)
-
-    # Write generation errors first, then evaluation results
-    with open(evaluations_path, "w") as f:
-        for entry in generation_errors:
-            f.write(json.dumps(entry) + "\n")
-
-    for idx, response_data in enumerate(responses):
-        problem_id = response_data.get("problem_id")
-        response_text = response_data.get("response", "")
-
-        if problem_id not in problem_by_id:
-            print(f"  Warning: Unknown problem ID: {problem_id}, skipping")
-            continue
-
-        problem_index, problem = problem_by_id[problem_id]
-
-        # Evaluate
-        eval_result = evaluate_response(
-            problem, problem_index, response_text, baselines
-        )
-        evaluations.append(eval_result)
-
-        # Save evaluation incrementally
-        with open(evaluations_path, "a") as f:
-            f.write(json.dumps(_sanitize_for_json(eval_result)) + "\n")
-
-        # Print progress
-        print_progress(idx, total, problem, eval_result)
-        if is_github_actions:
-            print_github_response_group(
-                idx, total, problem, eval_result, response_text,
-            )
-        sys.stdout.flush()
-
-    # Compute and save summary
-    end_time = datetime.now()
-    duration = (end_time - start_time).total_seconds()
-
-    summary = compute_summary(evaluations, config, duration)
-
-    with open(summary_path, "w") as f:
-        json.dump(summary, f, indent=2)
-
-    # Print final summary
-    print_summary(summary, results_dir)
-    sys.exit(0)
+    start = datetime.now()
+    evaluations = []
+    print(f"Evaluating {len(responses)} responses in {directory}")
+    # Keep previous scores intact if a forced re-evaluation is interrupted.
+    with TemporaryDirectory(dir=directory) as staging:
+        with (Path(staging) / "evaluation.jsonl").open("w") as f:
+            for n, (pid, response) in enumerate(responses.items()):
+                index, problem = indexed[pid]
+                text = response["response"]
+                row = _sanitize_for_json(evaluate_response(problem, index, text, baselines))
+                evaluations.append(row)
+                f.write(json.dumps(row) + "\n")
+                print(format_summary_line(n, len(responses), problem, row), flush=True)
+                if os.getenv("GITHUB_ACTIONS") == "true":
+                    print_github_response_group(n, len(responses), problem, row, text)
+        summary = compute_summary(evaluations, config, (datetime.now() - start).total_seconds())
+        (Path(staging) / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        for name in outputs:
+            (Path(staging) / name).replace(directory / name)
+    print_summary(summary)
 
 
 if __name__ == "__main__":

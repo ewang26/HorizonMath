@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Evaluation harness for OpenMath benchmark.
+Evaluation harness for HorizonMath benchmark.
 
 This script evaluates LLM-generated solutions against:
 1. Ground-truth numeric values (numeric mode)
 2. Validators with baseline comparison (benchmark mode)
+3. Validators without a baseline (construction mode)
 
 Usage:
     # Numeric evaluation (default for ground_truth_computable problems)
@@ -515,7 +516,7 @@ def determine_mode(problem: dict, explicit_mode: str) -> str:
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Evaluate LLM solutions for OpenMath benchmark',
+        description='Evaluate LLM solutions for HorizonMath benchmark',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -523,13 +524,13 @@ Examples:
   python scripts/evaluate.py --llm-output solution.txt --problem-index 0
 
   # Batch evaluate all problems from JSONL
-  python scripts/evaluate.py --batch results/openai_o1.jsonl
+  python scripts/evaluate.py --batch results/my_run/responses.jsonl
 
   # Batch evaluate with custom output path
-  python scripts/evaluate.py --batch results/openai_o1.jsonl --output results/o1_eval
+  python scripts/evaluate.py --batch results/my_run/responses.jsonl --output results/my_eval
 
   # Evaluate benchmark problem
-  python scripts/evaluate.py --llm-output construction.json --problem-index 45 --mode benchmark
+  python scripts/evaluate.py --llm-output solution.txt --problem-id diff_basis_upper
 
   # Auto-detect mode
   python scripts/evaluate.py --llm-output output.txt --problem-index 45 --mode auto
@@ -540,14 +541,14 @@ Examples:
     )
     # Batch mode arguments
     parser.add_argument('--batch', type=str, metavar='JSONL_FILE',
-                        help='Batch evaluate from JSONL file (one LLM output per line)')
+                        help='Check numeric answers locally without compliance review')
     parser.add_argument('--output', type=str, metavar='OUTPUT_PATH',
                         help='Output path for batch results (default: input path with .eval suffix)')
 
     # Single problem mode arguments
     parser.add_argument('--llm-output', type=str, help='LLM output (file path or raw string)')
     parser.add_argument('--problem-index', type=int, help='Problem index to evaluate')
-    parser.add_argument('--problem-id', type=str, help='Problem ID to evaluate (for benchmark mode)')
+    parser.add_argument('--problem-id', type=str, help='Problem ID to evaluate')
     parser.add_argument('--problem-title', type=str, help='Problem title to evaluate')
     parser.add_argument('--mode', type=str, choices=['numeric', 'benchmark', 'construction', 'auto'], default='auto',
                         help='Evaluation mode (default: auto)')
@@ -567,7 +568,6 @@ Examples:
     # Determine paths
     script_dir = Path(__file__).parent
     project_root = script_dir.parent
-    data_path = project_root / args.data_file
     baselines_path = project_root / args.baselines_file
 
     try:
@@ -623,14 +623,20 @@ Examples:
         print(f"Required digits: {args.required_digits}")
         print()
 
-        batch_results = evaluate_batch(
-            jsonl_path=batch_path,
-            problems=problems,
-            required_digits=args.required_digits,
-            timeout=EXECUTION_TIMEOUT,
-            problem_indices=evaluatable_indices,
-            verbose=args.verbose,
-        )
+        try:
+            batch_results = evaluate_batch(
+                jsonl_path=batch_path,
+                problems=problems,
+                required_digits=args.required_digits,
+                timeout=EXECUTION_TIMEOUT,
+                problem_indices=evaluatable_indices,
+                verbose=args.verbose,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        if not batch_results.results:
+            parser.error("No numeric answers found. Use evaluate_responses.py for a full run.")
 
         # Save results
         jsonl_path, summary_path = batch_results.save(output_path)
@@ -663,7 +669,7 @@ Examples:
 
     # Load LLM output
     llm_output_path = Path(args.llm_output)
-    if llm_output_path.exists():
+    if "\n" not in args.llm_output and llm_output_path.is_file():
         llm_output = llm_output_path.read_text()
     else:
         llm_output = args.llm_output
@@ -718,7 +724,9 @@ Examples:
         if str(script_dir) not in sys.path:
             sys.path.insert(0, str(script_dir))
         from baseline_comparator import load_baselines
-        baselines = load_baselines(baselines_path) if baselines_path.exists() else {}
+        if not baselines_path.is_file():
+            parser.error(f"Missing baselines file: {baselines_path}")
+        baselines = load_baselines(baselines_path)
 
         result = evaluate_benchmark_problem(problem, problem_index, llm_output, baselines)
 

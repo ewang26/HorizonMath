@@ -1,6 +1,7 @@
-"""Sandboxed execution module for running proposed_solution() code safely."""
+"""Run proposed_solution() in a subprocess. This is not an OS security sandbox."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -132,10 +133,10 @@ mp.dps = {precision_dps}
 
 if __name__ == "__main__":
     try:
-        test_points = {json.dumps(test_points)}
+        test_points = {[tp["args"] for tp in test_points]!r}
         results = []
         for tp in test_points:
-            args = [mp.mpf(a) if isinstance(a, str) else a for a in tp["args"]]
+            args = [mp.mpf(a) if isinstance(a, str) else a for a in tp]
             try:
                 result = proposed_solution(*args)
                 results.append(str(result))
@@ -281,20 +282,22 @@ if __name__ == "__main__":
         sys.exit(1)
 '''
 
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
-        f.write(wrapper_code)
-        temp_path = f.name
-
-    python_exe = get_python_executable()
-
+    # Avoid passing the runner's API credentials or project directory to submissions.
+    env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT") if key in os.environ}
     start_time = time.time()
     try:
-        result = subprocess.run(
-            [python_exe, temp_path],
-            capture_output=True,
-            text=True,
-            timeout=timeout
-        )
+        with tempfile.TemporaryDirectory() as workdir:
+            script = Path(workdir) / "solution.py"
+            script.write_text(wrapper_code)
+            result = subprocess.run(
+                [get_python_executable(), str(script)],
+                cwd=workdir,
+                env={**env, "HOME": workdir},
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
         execution_time_ms = int((time.time() - start_time) * 1000)
 
         if result.returncode != 0:
@@ -334,5 +337,3 @@ if __name__ == "__main__":
             error_message=f"Execution failed: {e}",
             execution_time_ms=execution_time_ms
         )
-    finally:
-        Path(temp_path).unlink(missing_ok=True)

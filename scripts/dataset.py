@@ -103,3 +103,65 @@ def resolve_problems(
         "expanded": EXPANDED_ADDITIONS_PATH,
     }[normalize_dataset_name(dataset)]
     return problems, source
+
+
+def load_run_config(directory: Path) -> dict:
+    """Restore implicit tool settings from runs created before --tools."""
+    path = directory / "config.json"
+    if not path.exists():
+        return {}
+    config = json.loads(path.read_text())
+    provider = config.get("provider")
+    if provider and config.get("model") and "tools" not in config:
+        config["tools"] = provider == "gemini" or (
+            provider == "openai" and "pro" not in config["model"].lower()
+        )
+    return config
+
+
+def load_run_problems(root: Path, config: dict, dataset=None, data_file=None):
+    """Use the generation dataset for both resume and evaluation."""
+    saved = config.get("dataset")
+    name = normalize_dataset_name(dataset or saved or DEFAULT_DATASET)
+    if saved and name != normalize_dataset_name(saved):
+        raise ValueError(f"--dataset conflicts with saved dataset {saved!r}")
+    source = config.get("problems_file")
+    if source and data_file and (root / source).resolve() != (root / data_file).resolve():
+        raise ValueError(f"--data-file conflicts with saved problems file {source!r}")
+    path = (root / (data_file or source or DEFAULT_DATA_FILE)).resolve()
+    problems, _ = resolve_problems(root, dataset=name, data_file=str(path))
+    indexed = {p["id"]: (i, p) for i, p in enumerate(problems)}
+    if not indexed or len(indexed) != len(problems):
+        raise ValueError("Expected a nonempty problem set with unique IDs")
+    config["dataset"] = name
+    config["problems_file"] = DEFAULT_DATA_FILE if path == (root / DEFAULT_DATA_FILE).resolve() else str(path)
+    return indexed
+
+
+def load_responses(path: Path, config: dict) -> tuple[dict[str, dict], set[str]]:
+    """Return answers and IDs with only blank responses from older runs."""
+    responses = {}
+    empty = set()
+    with path.open() as f:
+        for number, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{path}:{number}: {exc}") from exc
+            if not isinstance(row, dict) or not row.get("problem_id") or "response" not in row:
+                raise ValueError(f"{path}:{number}: invalid response record")
+            pid = row["problem_id"]
+            if not isinstance(pid, str) or not isinstance(row["response"], (str, type(None))):
+                raise ValueError(f"{path}:{number}: invalid problem ID or response")
+            if not (row["response"] or "").strip():
+                empty.add(pid)
+                continue
+            if pid in responses:
+                raise ValueError(f"Duplicate response for {pid}")
+            for key in ("provider", "model", "reasoning_effort", "tools"):
+                if key in row and key in config and row[key] != config[key]:
+                    raise ValueError(f"{pid}: {key} conflicts with config.json")
+            responses[pid] = row
+    return responses, empty - responses.keys()

@@ -125,7 +125,11 @@ def evaluate_single(
         # Parse JSON results list
         try:
             results = json.loads(execution.output)
-        except (json.JSONDecodeError, TypeError):
+            if not isinstance(results, list) or len(results) != len(test_points):
+                raise ValueError("Expected one result per test point")
+            if not all(isinstance(value, str) or value is None for value in results):
+                raise ValueError("Invalid test point value")
+        except (ValueError, TypeError):
             return EvaluationResult(
                 problem_id=problem_id,
                 problem_index=problem_index,
@@ -134,7 +138,7 @@ def evaluate_single(
                 execution=execution,
                 success=False,
                 error_stage="execution",
-                error_message="Multi-point evaluation returned invalid JSON",
+                error_message="Expected a list with one answer per test point",
                 expected_value=_truncate(expected_value),
             )
 
@@ -258,15 +262,16 @@ def evaluate_batch(
     for i, p in enumerate(problems):
         id_to_problem[p['id']] = (i, p)
 
-    # Evaluate each output
+    seen = set()
     for entry in outputs:
         problem_id = entry.get('problem_id', '')
         response = entry.get('response', '')
 
         if problem_id not in id_to_problem:
-            if verbose:
-                print(f"  Warning: Unknown problem ID: {problem_id}")
-            continue
+            raise ValueError(f"Unknown problem ID: {problem_id}")
+        if problem_id in seen:
+            raise ValueError(f"Duplicate response for {problem_id}")
+        seen.add(problem_id)
 
         problem_index, problem = id_to_problem[problem_id]
 
