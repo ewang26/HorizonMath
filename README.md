@@ -1,11 +1,11 @@
 <h1 align="center">HorizonMath</h1>
 
-<h3 align="center">Measuring AI Progress Toward Mathematical Discovery with Automatic Verification</h3>
+<h3 align="center">Measuring Progress in Reasoning Toward Mathematical Discovery with Automatic Verification</h3>
 
 <p align="center">
   <a href="https://arxiv.org/abs/2603.15617"><img src="https://img.shields.io/badge/arXiv-2603.15617-b31b1b.svg" alt="arXiv"></a>
   <a href="https://ewang26.github.io/HorizonMath/"><img src="https://img.shields.io/badge/Project-Page-blue.svg" alt="Project Page"></a>
-  <a href="https://huggingface.co/datasets/squashenthus/HorizonMath"><img src="https://img.shields.io/badge/%F0%9F%A4%97-Dataset-yellow.svg" alt="Dataset"></a>
+  <a href="https://huggingface.co/datasets/squashenthus/HorizonMath"><img src="https://img.shields.io/badge/%F0%9F%A4%97-Earlier%20101%20problems-yellow.svg" alt="Earlier 101-problem dataset"></a>
 </p>
 
 <p align="center">
@@ -35,7 +35,9 @@ uv sync
 
 Some validators require [SageMath](https://www.sagemath.org/). Install it separately (see the [installation guide](https://doc.sagemath.org/html/en/installation/index.html)). If Sage is not on your PATH, set `SAGE_CMD=/path/to/sage`.
 
-Create a `.env` file with your API keys. You only need keys for the providers you use: `OPENROUTER_API_KEY` (default provider), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (also used by the compliance check).
+Put API keys in a project-local `.env` file. Default runs use `OPENROUTER_API_KEY` for generation and `GEMINI_API_KEY` for reviewing numerically correct answers. For direct generation, set the key for the selected provider (`OPENAI_API_KEY`, `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`). Prompt previews and local validators need no keys.
+
+**Code execution.** Evaluation runs Python from model responses in a subprocess with a timeout. It can still access files and the network. Use an isolated environment for untrusted submissions.
 
 ## Problem Taxonomy
 
@@ -58,92 +60,47 @@ Solvability 0 problems have known solutions and serve as a verification step for
 
 ## Running the Benchmark
 
-The benchmark has a two-phase pipeline:
-
-1. **Phase 1 — Generate responses** (`run_benchmark.py`): Prompts models and saves raw responses to `responses.jsonl`.
-2. **Phase 2 — Evaluate responses** (`evaluate_responses.py`): Evaluates saved responses against ground truths, validators, and baselines.
-
-Responses can be re-evaluated without querying the model again, and interrupted runs can be continued with `--resume`.
-
-### Running with tmux (recommended)
-
-The `tmux_run.sh` wrapper runs both phases in a detached tmux session, so benchmark runs survive SSH disconnects. Output is logged to `results/tmux_run_<timestamp>.log`.
+Preview a prompt without API calls, then generate and evaluate one answer.
 
 ```bash
-# Full benchmark with defaults (OpenRouter gpt-5.2, 5 parallel)
-./scripts/tmux_run.sh
-
-# Specify provider and model
-./scripts/tmux_run.sh --provider openai --model gpt-5.2-pro
-
-# GPT-5.6 Sol with max reasoning
-./scripts/tmux_run.sh --provider openai --model gpt-5.6-sol --reasoning-effort max
-
-# Gemini 4 (choose one model per run)
-./scripts/tmux_run.sh --provider gemini --model gemini-4-neon
-./scripts/tmux_run.sh --provider gemini --model gemini-4-carbon
-
-# Single problem
-./scripts/tmux_run.sh --problem diff_basis_upper
-
-# Resume an interrupted run
-./scripts/tmux_run.sh --resume results/openrouter_openai-gpt-5.2_20260205_143022/
-
-# Run only generation or evaluation
-./scripts/tmux_run.sh --phase generate --provider openai --model gpt-5.2
-./scripts/tmux_run.sh --phase evaluate --resume results/openrouter_openai-gpt-5.2_20260205_143022/
+uv run scripts/run_benchmark.py --problem diff_basis_upper --debug
+uv run scripts/run_benchmark.py --problem diff_basis_upper --evaluate
 ```
+
+Run `uv run scripts/run_benchmark.py` to generate responses for the **original 113 problems** and save them for later evaluation. The defaults are one request at a time, high reasoning effort and tools off. Use `--problem` with exact IDs separated by commas or `--range 0-9` for the first ten problems.
+
+| Provider | Default model | Optional tools with `--tools` |
+| --- | --- | --- |
+| `openrouter` (default) | `openai/gpt-6.2-sol` | None |
+| `openai` | `gpt-6.2-sol` | Web search |
+| `gemini` | `gemini-4-carbon` | Search and code execution |
+| `anthropic` | `claude-opus-4-6` | None |
+
+Use `--provider` and `--model` to select a model. Set `--reasoning-effort` to a level the model supports. Gemini uses `xhigh` for `gemini-4-neon` and `high` for Carbon.
 
 ```bash
-tmux attach -t openmath       # Attach to see live output
-# Ctrl-b d                    # Detach without stopping
-tmux kill-session -t openmath # Abort the run
+# Generate and evaluate all 161 problems with five concurrent generation requests
+uv run scripts/run_benchmark.py --dataset expanded --parallel 5 --evaluate
+
+# Resume an interrupted run using its printed directory
+uv run scripts/run_benchmark.py --resume results/my_run --evaluate
+
+# Score previously generated responses
+uv run scripts/evaluate_responses.py results/my_run
+
+# Combine evaluated, non-overlapping selections from the same configuration
+uv run scripts/aggregate_results.py results/part1 results/part2 -o results/combined
 ```
 
-### Running each phase manually
+Each run saves settings and problem IDs in `config.json`, prompts in `prompts.jsonl` and answers in `responses.jsonl`. Resume retries missing or empty answers. For older runs, resume can recover the attempted IDs from a completed evaluation. If the selection is unknown, repeat the original selection or specify `--all`. Evaluation writes `evaluation.jsonl` and `summary.json`. Use `--force` with `evaluate_responses.py` to replace prior scores.
 
-**Phase 1 — Generate responses:**
+For a detached run, `./scripts/tmux_run.sh` generates and evaluates with five parallel generation requests by default. It accepts the same selection flags. Use `--phase generate` for generation only or `--phase evaluate --resume results/my_run` to score saved answers.
 
-```bash
-uv run scripts/run_benchmark.py                                    # Full benchmark (OpenRouter gpt-5.2)
-uv run scripts/run_benchmark.py --provider openai --model gpt-5.2-pro  # Use OpenAI directly
-uv run scripts/run_benchmark.py --provider openai --model gpt-5.6-sol --reasoning-effort max
-uv run scripts/run_benchmark.py --provider gemini --model gemini-4-neon
-uv run scripts/run_benchmark.py --provider gemini --model gemini-4-carbon
-uv run scripts/run_benchmark.py --problem w4_watson_integral       # Single problem
-uv run scripts/run_benchmark.py --parallel 10                      # Parallel generation
-uv run scripts/run_benchmark.py --resume results/<run_dir>/        # Reuse the saved provider and model
-uv run scripts/run_benchmark.py --dataset extended                 # 131 problems
-uv run scripts/run_benchmark.py --dataset expanded                 # 161 problems
-```
+### Numeric review
 
-OpenAI GPT-5.6 models available to the runner are `gpt-5.6-sol`,
-`gpt-5.6-terra`, and `gpt-5.6-luna`. For OpenAI and OpenRouter requests,
-`--reasoning-effort` accepts `none`, `low`, `medium`, `high`, `xhigh`, or `max`.
-The default remains `high` for compatibility with existing benchmark runs.
+Numerically correct answers need a strict majority of five votes for a genuine closed form. The default reviewer is Gemini 4 Neon with `xhigh` thinking. Failed calls and invalid responses count as indeterminate votes. Without a majority the result is indeterminate and receives no credit.
 
-For `--provider gemini`, the runner uses `xhigh` for `gemini-4-neon` and
-`high` for `gemini-4-carbon`. Both request up to 1,048,576 tokens, shared
-with the prompt. The SDK automatically continues long responses.
-
-**Phase 2 — Evaluate responses:**
-
-```bash
-uv run scripts/evaluate_responses.py results/<run_dir>/            # Evaluate all responses
-uv run scripts/evaluate_responses.py results/<run_dir>/ --force    # Re-evaluate from scratch
-uv run scripts/evaluate_responses.py results/<run_dir>/ --dataset expanded
-```
-
-If any API calls failed in Phase 1, Phase 2 must be run with `--force`, since
-`evaluation.jsonl` already exists.
-
-Numerically correct answers to `ground_truth_computable` problems are also
-reviewed by an LLM, which rejects solutions that are not genuine closed forms
-(e.g., numerical integration, truncated series, or hardcoded values). The
-verdict is a strict majority of five votes. The default reviewer is Gemini 4
-Neon with `xhigh` thinking.
-To use GPT-5.6 Terra with high reasoning instead, set these values in the
-project-local `.env` file:
+To use GPT-5.6 Terra for review, set `OPENAI_API_KEY` and the following in `.env`.
 
 ```bash
 COMPLIANCE_PROVIDER=openai
@@ -151,50 +108,16 @@ COMPLIANCE_MODEL=gpt-5.6-terra
 COMPLIANCE_REASONING_EFFORT=high
 ```
 
-The selected provider requires its corresponding API key. Failed calls and
-invalid responses count as indeterminate votes. Without a majority, the answer
-is recorded as `indeterminate` and does not pass.
-
-### Output Structure
-
-Results are saved to timestamped folders in `results/`:
-
-```
-results/openai_gpt-5.2_20260205_143022/
-├── config.json          # Run configuration
-├── prompts.jsonl        # Problem prompts (saved before API calls)
-├── responses.jsonl      # Raw LLM responses (Phase 1 output)
-├── evaluation.jsonl     # Per-problem evaluation results (Phase 2 output)
-└── summary.json         # Detailed statistics
-```
-
-Both scripts support additional options — run with `--help` for full details.
-
-### Aggregating split runs
-
-You can split a benchmark across parallel jobs using `--range` (0-based inclusive indices):
-
-```bash
-uv run scripts/run_benchmark.py --range 0-49 --provider openai --model gpt-5.2-pro
-uv run scripts/run_benchmark.py --range 50-112 --provider openai --model gpt-5.2-pro
-```
-
-Evaluate each run with `evaluate_responses.py`, then merge the results:
-
-```bash
-uv run scripts/aggregate_results.py results/openai_gpt-5.2-pro_*/ -o results/gpt-5.2-pro_combined/
-```
-
 ## Evaluating Individual Solutions
 
-The evaluation script (`scripts/evaluate.py`) can evaluate a single LLM solution file. The mode is auto-detected from the problem's `evaluation_mode`:
+`scripts/evaluate.py` checks a single solution locally. It selects the mode from the problem's `evaluation_mode` and skips the LLM review. Use `evaluate_responses.py` for a full benchmark score.
 
 - **Numeric** (`ground_truth_computable`): compares returned digits against the ground truth.
 - **Benchmark** (`benchmark_best_known`): validates the construction and compares metrics against baselines.
 - **Construction** (`new_construction`): validates the construction (pass/fail, no baseline comparison).
 
 ```bash
-uv run python scripts/evaluate.py --llm-output solution.txt --problem-index 34
+uv run python scripts/evaluate.py --llm-output solution.txt --problem-id w4_watson_integral
 uv run python scripts/evaluate.py --llm-output solution.txt --problem-id diff_basis_upper --json
 uv run python scripts/evaluate.py --list-problems --mode benchmark
 uv run python scripts/evaluate.py --list-problems --dataset extended
@@ -243,14 +166,13 @@ A numerics script computes the ground-truth value to high precision. It should b
 
 ```python
 from mpmath import mp
-mp.dps = 110  # at least 100 digits of precision
 
 def compute():
-    # Your computation here
-    return result
+    with mp.workdps(110):
+        return mp.pi**2 / 6
 
 if __name__ == "__main__":
-    print(str(compute()))
+    print(mp.nstr(compute(), 100))
 ```
 
 ### Validators
@@ -302,15 +224,15 @@ For `benchmark_best_known` problems, provide a baseline entry for `data/baseline
 {
   "problem_id": "diff_basis_upper",
   "baseline": {
-    "value": "2.6390",
+    "value": "129600/49109",
     "direction": "minimize",
-    "metric": "Upper bound on the limit constant C = lim Delta(n)^2/n for difference bases",
+    "metric": "Upper bound on the infimum of Δ(n)²/n over positive integers n",
     "metric_key": "ratio",
     "source": {
       "title": "Mathematical exploration and discovery at scale",
       "authors": ["Bogdan Georgiev", "Javier Gómez-Serrano", "Terence Tao", "Adam Zsolt Wagner"],
       "year": 2025,
-      "url": "https://arxiv.org/abs/2511.02864"
+      "url": "https://arxiv.org/abs/2511.02864v3"
     }
   }
 }
