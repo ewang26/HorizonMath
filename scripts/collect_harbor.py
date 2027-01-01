@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from dataset import DATASET_ALIASES
+from harbor_adapter import package_name
 from run_summary import compute_summary, passed
 
 
@@ -53,7 +54,10 @@ def read_job(job: Path) -> tuple[list[dict], dict, float]:
             raise ValueError(
                 f"Multiple attempts for {pid}. Use Harbor metrics for multi-attempt jobs."
             )
-        if info["task_name"].split("/")[-1] != pid or reward != int(passed(evaluation)):
+        task_name = info["task_name"]
+        if (
+            task_name.split("/")[-1] != pid and task_name != package_name(pid)
+        ) or reward != int(passed(evaluation)):
             raise ValueError(f"Inconsistent evaluation or reward in {name}")
 
         model = agent.get("model_info") or {}

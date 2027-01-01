@@ -19,7 +19,7 @@ from dataset import (
     normalize_dataset_name,
     resolve_problems,
 )
-from harbor_adapter import instruction_prefix
+from harbor_adapter import instruction_prefix, package_name
 from prompts import SYSTEM_MESSAGES
 
 SCRIPTS = PROJECT_ROOT / "scripts"
@@ -78,7 +78,9 @@ def validate_numeric_reference(problem):
         )
 
 
-def write_task(path, dataset, index, problem, baselines, pins):
+def write_task(
+    path, dataset, index, problem, baselines, pins, *, legacy_task_names=False
+):
     pid = problem["id"]
     mode = problem.get("evaluation_mode", "ground_truth_computable")
     numeric = mode == "ground_truth_computable"
@@ -126,20 +128,24 @@ def write_task(path, dataset, index, problem, baselines, pins):
     )
     if numeric:
         config += (ADAPTER / "reviewer.toml.in").read_text()
+    if not legacy_task_names:
+        config += f'\n[task]\nname = "{package_name(pid)}"\n'
 
     env = path / "environment"
     env.mkdir(parents=True)
     (path / "task.toml").write_text(config)
     (path / "instruction.md").write_text(instruction_prefix(mode) + problem["prompt"])
-    dockerfile = (ADAPTER / "Dockerfile").read_text()
-    (env / "Dockerfile").write_text(dockerfile + (SAGE_INSTALL if sage else ""))
+    dockerfile = (ADAPTER / "Dockerfile").read_text() + (SAGE_INSTALL if sage else "")
+    (env / "Dockerfile").write_text(dockerfile)
     (env / "requirements.txt").write_text(pins)
 
-    # Harbor uploads tests only to the separate verifier. Keep the Docker build
-    # context identical across tasks with the same runtime dependencies.
+    # A separate verifier built from tests/ must include its own grading files.
+    # Keep these files and the reference data out of the agent image.
     tests = path / "tests"
     scripts = tests / "scripts"
     scripts.mkdir(parents=True)
+    (tests / "requirements.txt").write_text(pins)
+    (tests / "Dockerfile").write_text(dockerfile + "\nCOPY . /tests/\n")
     shutil.copy(ADAPTER / "test.sh", tests)
     shutil.copy(ADAPTER / "verify.py", scripts)
     for module in (
@@ -200,6 +206,7 @@ def export_dataset(
     problems=(),
     data_file=DEFAULT_DATA_FILE,
     baselines_file=PROJECT_ROOT / "data/baselines.json",
+    legacy_task_names: bool = False,
 ) -> int:
     rows, _ = resolve_problems(PROJECT_ROOT, dataset=dataset, data_file=data_file)
     dataset = normalize_dataset_name(dataset)
@@ -219,6 +226,10 @@ def export_dataset(
     selected = set(problems) or set(ids)
     if missing := selected.difference(ids):
         raise ValueError(f"Unknown problem IDs for {dataset}: {sorted(missing)}")
+    if not legacy_task_names and len({package_name(pid) for pid in selected}) != len(
+        selected
+    ):
+        raise ValueError("Task names must be unique after lowercasing problem IDs")
     if not baselines_file.is_file():
         raise FileNotFoundError(baselines_file)
     baselines = load_baselines(baselines_file)
@@ -229,8 +240,16 @@ def export_dataset(
         for index, problem in enumerate(rows):
             if problem["id"] in selected:
                 write_task(
-                    staging / problem["id"], dataset, index, problem, baselines, pins
+                    staging / problem["id"],
+                    dataset,
+                    index,
+                    problem,
+                    baselines,
+                    pins,
+                    legacy_task_names=legacy_task_names,
                 )
+        shutil.copy(ADAPTER / "metric.py", staging)
+        shutil.copy(ADAPTER / "score_types.json", staging)
         if output.is_symlink() or (
             output.exists() and (not output.is_dir() or any(output.iterdir()))
         ):
@@ -251,6 +270,11 @@ def main():
     )
     parser.add_argument("--data-file", default=DEFAULT_DATA_FILE)
     parser.add_argument(
+        "--legacy-task-names",
+        action="store_true",
+        help="Use bare task names when regrading Harbor jobs created before namespaced exports",
+    )
+    parser.add_argument(
         "--baselines-file", type=Path, default=PROJECT_ROOT / "data/baselines.json"
     )
     parser.add_argument(
@@ -270,6 +294,7 @@ def main():
             problems=args.problem,
             data_file=args.data_file,
             baselines_file=args.baselines_file,
+            legacy_task_names=args.legacy_task_names,
         )
     except (OSError, ValueError, KeyError) as e:
         parser.error(str(e))

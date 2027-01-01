@@ -3,6 +3,11 @@
 from prompts import SYSTEM_MESSAGES
 
 
+def package_name(problem_id: str) -> str:
+    """The registry name is lowercase. Directory and problem IDs retain case."""
+    return f"horizonmath/{problem_id.lower()}"
+
+
 def instruction_prefix(mode: str) -> str:
     return (
         SYSTEM_MESSAGES[mode] + "\n\n"

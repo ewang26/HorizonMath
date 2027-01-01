@@ -40,6 +40,25 @@ def verify(case: dict, artifacts: Path, logs: Path) -> None:
     result = _sanitize_for_json(result)
     reward = int(passed(result))
     (logs / "evaluation.json").write_text(json.dumps(result, indent=2) + "\n")
+    # Keep the complete evaluation local to the verifier. The hosted score
+    # needs only the decision and a short explanation, never the answer key.
+    metadata = {
+        "problem_id": problem["id"],
+        "mode": result["mode"],
+        "error_type": result.get("error_type"),
+    }
+    for key in ("validator_message", "error_message", "compliance_status"):
+        if message := result.get(key):
+            metadata[key] = message[:4096]
+    if comparison := result.get("baseline_comparison"):
+        metadata["comparison"] = comparison["result"]
+    details = {
+        "status": "success",
+        "scores": {"reward": {"value": reward}},
+        "metadata": metadata,
+    }
+    (logs / "details.json").write_text(json.dumps(details, allow_nan=False) + "\n")
+    (logs / "reward.json").write_text(json.dumps({"reward": reward}) + "\n")
     print(f"{problem['id']} reward={reward} error={result.get('error_type')}")
     (logs / "reward.txt").write_text(f"{reward}\n")
 

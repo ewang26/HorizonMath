@@ -3,11 +3,15 @@ schema_version = "1.4"
 [metadata]
 $metadata
 
+[metadata.valkyrie]
+verifier_result_file = "details.json"
+
 [agent]
 user = "agent"
 timeout_sec = 4800.0
 
 [environment]
+network_mode = "public"
 build_timeout_sec = 1800.0
 cpus = 2
 memory_mb = 4096

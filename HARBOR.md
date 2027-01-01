@@ -26,7 +26,7 @@ From the repository root, use Python 3.12, uv and a running Docker engine with D
 uv sync --locked
 source .venv/bin/activate
 python scripts/export_harbor.py --dataset expanded
-harbor lint --select ALL harbor-tasks/expanded/*
+harbor lint --select ALL harbor-tasks/expanded/*/
 harbor run -p harbor-tasks/expanded -a oracle -n 1 \
   -i sum_three_cubes_primitive_192 -i dts_7_5_min_scope --job-name calibration
 python scripts/collect_harbor.py jobs/calibration -o results/calibration
@@ -45,7 +45,7 @@ python scripts/export_harbor.py --dataset 161 -o harbor-tasks/subset \
   --problem diff_basis_upper --problem conway_99_graph
 ```
 
-Repeating an export reuses an identical directory. The exporter refuses to overwrite changed files. After changing data, prompts, validators, evaluator code or dependencies, use `-o` to export to a new directory. To select tasks from an existing export, repeat Harbor's `-i` flag or use a quoted glob.
+Repeating an export reuses an identical directory. The exporter refuses to overwrite changed files. After changing data, prompts, validators, evaluator code or dependencies, use `-o` to export to a new directory. To select tasks from an existing export, repeat Harbor's `-i` flag or use a quoted glob. Local selection uses the original directory names, including capitalization. Package names follow the lowercase `horizonmath/<id>` convention.
 
 Use `--data-file` for a custom problem list and `--baselines-file` for benchmark references. Store numeric references as decimal strings in `numeric_value` or as a list of `test_points` with an `args` list and an `expected` string per point. Construction and benchmark IDs need matching modules in `validators/`. Each selected benchmark needs a baseline with a numeric value and a direction of `minimize` or `maximize`.
 
@@ -91,9 +91,9 @@ Replay sends the saved response text to the same verifier without calling a solv
 
 ## Scoring and credentials
 
-Harbor runs a [separate verifier](https://docs.harborframework.com/tasks/separate-verifier) with fresh files and transferred artifacts. It uploads `tests/` only for grading. The verifier runs submitted Python as `nobody` with a clean environment and restricts access to the tests and logs. Use an isolated Docker host for untrusted code. The images have network access by default. Keep private credentials out of the task directory, image and submissions.
+Harbor runs a [separate verifier](https://docs.harborframework.com/tasks/separate-verifier) with fresh files and transferred artifacts. Only the verifier image includes `tests/`. The verifier runs submitted Python as `nobody` with a clean environment and restricts access to the tests and logs. Use an isolated Docker host for untrusted code. The images have network access by default. Keep private credentials out of the task directory, image and submissions.
 
-Each trial writes a binary `verifier/reward.txt` and a detailed `verifier/evaluation.json`. The mean reward is the pass fraction of scored attempts. Check Harbor's exception count before reporting it.
+Each trial writes the same binary score to `verifier/reward.txt` and `verifier/reward.json`. The full evaluation is in `verifier/evaluation.json` and the score explanation is in `verifier/details.json`. The dataset includes `metric.py` and `score_types.json` for hosted grading. The mean reward is the pass fraction of scored attempts. Check Harbor's exception count before reporting it.
 
 Harbor's [error policy](https://docs.harborframework.com/jobs/error-classification) can count a reward even when the agent raised an exception. The collector rejects failed direct and replay trials so a missing record or provider failure cannot silently lower the score. For standard agents it uses Harbor's valid rewards, including graded timeouts.
 
@@ -118,6 +118,8 @@ harbor jobs regrade jobs/horizon-direct -p harbor-tasks/expanded
 ```
 
 Resume only an interrupted job. Regrading creates a new job from saved artifacts. Supply reviewer variables in the shell for regrading and point `-p` at a fresh export to use updated validators. Keep the original tasks available for resume. Collected outputs work with `scripts/aggregate_results.py` for disjoint splits.
+
+For older jobs that recorded bare problem IDs in `task_name`, pass `--legacy-task-names` to the exporter when preparing tasks for regrading. Harbor requires the task names to match the original job exactly.
 
 ## Verify changes
 

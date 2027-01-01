@@ -1,0 +1,6 @@
+{
+  "reward": {
+    "unit": "fraction",
+    "description": "Fraction of graded attempts that pass HorizonMath evaluation"
+  }
+}

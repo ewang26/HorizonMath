@@ -37,13 +37,32 @@ def case(task):
     return json.loads((task / "tests/case.json").read_text())
 
 
+def assert_reward(logs, expected):
+    assert int((logs / "reward.txt").read_text()) == expected
+    assert json.loads((logs / "reward.json").read_text()) == {"reward": expected}
+    details = json.loads((logs / "details.json").read_text())
+    assert details["status"] == "success"
+    assert details["scores"] == {"reward": {"value": expected}}
+    assert "expected_value" not in details["metadata"]
+
+
 def test_packages(tasks):
     rows = load_dataset("expanded")
-    assert {t.name for t in tasks.iterdir()} == {p["id"] for p in rows}
+    assert {t.name for t in tasks.iterdir() if t.is_dir()} == {p["id"] for p in rows}
+    assert {t.name for t in tasks.iterdir() if t.is_file()} == {
+        "metric.py",
+        "score_types.json",
+    }
+    scores = json.loads((tasks / "score_types.json").read_text())
+    assert scores["reward"]["unit"] == "fraction"
     for i, row in enumerate(rows):
         task = tasks / row["id"]
         config = tomllib.loads((task / "task.toml").read_text())
+        assert config["task"]["name"] == f"horizonmath/{row['id'].lower()}"
+        assert config["metadata"]["problem_id"] == row["id"]
+        assert config["metadata"]["valkyrie"]["verifier_result_file"] == "details.json"
         assert config["metadata"]["problem_index"] == i
+        assert config["environment"]["network_mode"] == "public"
         assert config["agent"]["user"] == "agent"
         assert config["verifier"]["environment_mode"] == "separate"
         assert (
@@ -55,6 +74,12 @@ def test_packages(tasks):
         assert case(task)["problem"] == row
         env = task / "environment"
         assert {p.name for p in env.iterdir()} == {"Dockerfile", "requirements.txt"}
+        assert (task / "tests/requirements.txt").read_bytes() == (
+            env / "requirements.txt"
+        ).read_bytes()
+        assert (task / "tests/Dockerfile").read_text() == (
+            env / "Dockerfile"
+        ).read_text() + "\nCOPY . /tests/\n"
         assert ("sagemath" in (env / "Dockerfile").read_text()) == config["metadata"][
             "requires_sage"
         ]
@@ -82,6 +107,37 @@ def test_select_preserves_index_and_refuses_stale_files(tmp_path):
     custom.write_text('[{"id": "../escape"}]')
     with pytest.raises(ValueError, match="safe"):
         export_dataset(dest, "113", data_file=custom)
+
+
+def test_legacy_regrade_uses_bare_task_names(tmp_path):
+    dest = tmp_path / "legacy"
+    export_dataset(dest, "113", problems=[CUBES], legacy_task_names=True)
+    assert "task" not in tomllib.loads((dest / CUBES / "task.toml").read_text())
+
+
+def test_export_rejects_duplicate_package_names(tmp_path):
+    data = tmp_path / "cases.json"
+    data.write_text(json.dumps([{"id": "Example"}, {"id": "example"}]))
+    with pytest.raises(ValueError, match="unique after lowercasing"):
+        export_dataset(tmp_path / "tasks", "113", data_file=data)
+
+
+def test_metric_uses_graded_attempts(tasks, tmp_path):
+    task = tasks / CUBES
+    rewards = tmp_path / "rewards.jsonl"
+    (tmp_path / "solution.py").write_text("def proposed_solution(): return [4, 4, 4]")
+    with rewards.open("w") as stream:
+        for expected, answer in [(1, task / "solution"), (0, tmp_path)]:
+            logs = tmp_path / str(expected)
+            verify(case(task), answer, logs)
+            assert_reward(logs, expected)
+            stream.write((logs / "reward.json").read_text())
+        stream.write("null\n")
+    output = tmp_path / "mean.json"
+    subprocess.run(
+        [sys.executable, tasks / "metric.py", "-i", rewards, "-o", output], check=True
+    )
+    assert json.loads(output.read_text()) == {"reward": 0.5}
 
 
 def test_repeat_export_preserves_user_edits(tmp_path):
@@ -188,6 +244,8 @@ def test_sandbox_launch_failure_is_infrastructure_error(tasks, tmp_path):
     ):
         verify(case(tasks / CUBES), tasks / CUBES / "solution", tmp_path)
     assert not (tmp_path / "reward.txt").exists()
+    assert not (tmp_path / "reward.json").exists()
+    assert not (tmp_path / "details.json").exists()
 
 
 def test_native_python_module(tasks, tmp_path):
@@ -229,7 +287,7 @@ verify(json.loads((task / 'tests/case.json').read_text()), task / 'solution', Pa
         timeout=45,
     )
     logs = tmp_path / "out"
-    assert int((logs / "reward.txt").read_text()) == expected
+    assert_reward(logs, expected)
     result = json.loads((logs / "evaluation.json").read_text())
     if expected == 0:
         assert result["matching_digits"] >= 20
@@ -251,7 +309,7 @@ def test_numeric_requires_review_and_preserves_helpers(tasks, tmp_path, verdict)
         verify(row, tmp_path, tmp_path)
     assert review.call_args.kwargs["problem_prompt"] == row["problem"]["prompt"]
     assert review.call_args.args[0] == (tmp_path / "solution.py").read_text()
-    assert int((tmp_path / "reward.txt").read_text()) == int(verdict is True)
+    assert_reward(tmp_path, int(verdict is True))
 
 
 @pytest.mark.parametrize(
@@ -276,7 +334,7 @@ def test_benchmark_strict_improvement(tasks, tmp_path, baseline, status):
     verify(row, tmp_path, tmp_path)
     result = json.loads((tmp_path / "evaluation.json").read_text())
     assert result["valid"] and result["baseline_comparison"]["result"] == status
-    assert int((tmp_path / "reward.txt").read_text()) == int(baseline == 5)
+    assert_reward(tmp_path, int(baseline == 5))
 
 
 @pytest.mark.parametrize(
@@ -348,7 +406,7 @@ def test_benchmark_evaluation_defaults_to_harbor(tmp_path, monkeypatch):
     assert command[1:4] == ["-m", "harbor.cli.main", "run"]
     assert command[command.index("-a") + 1] == "harbor_adapter.agents:ReplayAgent"
     tasks = Path(command[command.index("-p") + 1])
-    assert [task.name for task in tasks.iterdir()] == [CUBES]
+    assert [task.name for task in tasks.iterdir() if task.is_dir()] == [CUBES]
     assert case(tasks / CUBES)["index"] == 40
     (directory,) = (tmp_path / "results").iterdir()
     assert json.loads((directory / "evaluation.jsonl").read_text()) == row
@@ -400,6 +458,20 @@ def test_collect_uses_harbor_reward_index(tasks, tmp_path):
     }
     (job / "result.json").write_text(json.dumps(result))
     assert collect(job, tmp_path / "summary")["passed"] == 1
+    # The package name is lowercase even when the original ID contains capitals.
+    pid = "vdw_W72_ap7"
+    evaluation = trial / "verifier/evaluation.json"
+    original = evaluation.read_text()
+    evaluation.write_text(json.dumps(dict(json.loads(original), problem_id=pid)))
+    (trial / "result.json").write_text(
+        json.dumps(
+            {"task_name": "horizonmath/vdw_w72_ap7", "agent_info": {"name": "oracle"}}
+        )
+    )
+    assert collect(job, tmp_path / "mixed")["passed"] == 1
+    evaluation.write_text(original)
+    with pytest.raises(ValueError, match="Inconsistent"):
+        collect(job, tmp_path / "mismatched")
     # Harbor can retain a valid reward after agent errors, including missing
     # replay records. A failed custom agent must not become a reported score.
     for agent in ("horizonmath-replay", "horizonmath-direct"):
@@ -431,6 +503,9 @@ def test_harbor_discovers_all_tasks(tasks):
     report = asyncio.run(validate_local_sources(config))
     report.raise_for_errors()
     assert report.n_trials == 161
+    subset = DatasetConfig(path=tasks, task_names=[CUBES, "vdw_W72_ap7"])
+    selected = asyncio.run(subset.get_task_configs())
+    assert {row.path.name for row in selected} == {CUBES, "vdw_W72_ap7"}
 
 
 @pytest.mark.parametrize("response", ["unmodified text", None])
