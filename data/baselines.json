@@ -531,26 +531,21 @@
   {
     "problem_id": "ramsey_asymptotic",
     "baseline": {
-      "value": "3.7992",
+      "value": "3.794781119893086",
       "direction": "minimize",
       "metric": "Asymptotic growth base c in R(k,k) <= c^{k+o(k)}",
       "metric_key": "growth_base_c",
       "source": {
-        "title": "Optimizing the CGMS Upper Bound on Ramsey Numbers",
+        "title": "Continuous piecewise-linear certificate for the diagonal Ramsey bound",
         "authors": [
-          "Parth Gupta",
-          "Ndiame Ndiaye",
-          "Sergey Norin",
-          "Louis Wei"
+          "GPT-6.2 Sol"
         ],
-        "year": 2024,
-        "venue": "arXiv preprint",
-        "arxiv_id": "2407.19026v2",
-        "doi": "10.48550/arXiv.2407.19026",
-        "url": "https://arxiv.org/abs/2407.19026v2"
+        "year": 2027,
+        "url": "https://github.com/ewang26/HorizonMath/blob/main/tests/fixtures/research/ramsey_asymptotic.json",
+        "theorem_reference": "Gupta, Ndiaye, Norin and Wei, arXiv:2407.19026v2, Theorem 14"
       },
-      "result_type": "proven",
-      "notes": "The fixed comparison threshold is 3.7992, rounded from 4 exp(-0.14/e). The corrected checker requires both orientations of the published rate bound."
+      "result_type": "computational",
+      "notes": "The reference certificate uses the polynomial and continuous linear interpolation of the witness values from GPT-6.2 Sol. Its base is exp(F(1))."
     },
     "secondary_bounds": [
       {
@@ -569,7 +564,7 @@
     ],
     "verification_status": "verified",
     "search_notes": "The GNNW v2 benchmark and the independently formalized bound use different certificates. The teorth 17a table distinguishes Du’s result from starred submissions.",
-    "verification_date": "2026-12-26",
+    "verification_date": "2027-01-02",
     "later_reference": {
       "value": 3.41783,
       "as_of": "2026-12-26",
@@ -577,7 +572,25 @@
       "url": "https://github.com/math-optimization-problems/c17a-diagonal-ramsey/tree/5f66d3c0025ade6c53795210d15fe1a24ca35511/upper-bound-lean",
       "registry_url": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000208&version=1",
       "table_url": "https://teorth.github.io/optimizationproblems/constants/17a.html",
-      "notes": "The Lean theorem implies limsup R(k,k)^(1/k) ≤ 341783/100000. The checker accepts GNNW polynomial and step-function certificates only. It cannot replay the independent two-set argument."
+      "notes": "The Lean theorem implies limsup R(k,k)^(1/k) ≤ 341783/100000. The checker accepts GNNW polynomial and piecewise-linear certificates only. It cannot replay the independent two-set argument."
+    },
+    "previous_baseline": {
+      "value": "3.7992",
+      "source": {
+        "title": "Optimizing the CGMS Upper Bound on Ramsey Numbers",
+        "authors": [
+          "Parth Gupta",
+          "Ndiame Ndiaye",
+          "Sergey Norin",
+          "Louis Wei"
+        ],
+        "year": 2024,
+        "venue": "arXiv preprint",
+        "arxiv_id": "2407.19026v2",
+        "doi": "10.48550/arXiv.2407.19026",
+        "url": "https://arxiv.org/abs/2407.19026v2"
+      },
+      "metric_key": "growth_base_c"
     }
   },
   {

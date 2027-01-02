@@ -94,7 +94,9 @@ def test_ramsey_reports_independent_theorem_separately():
             "ramsey_asymptotic", {"growth_base_c": value}, BASELINES
         ).to_dict()
 
-    assert score(3.7992)["result"] == "matches_baseline"
+    assert BASELINES["ramsey_asymptotic"]["previous_baseline"]["value"] == "3.7992"
+    assert score(3.7992)["result"] == "below_baseline"
+    assert score(3.794781119893086)["result"] == "matches_baseline"
     assert score(3.7)["result"] == "beats_baseline"
     assert score(3.7)["later_reference"]["result"] == "below_baseline"
     assert score(3.41783)["later_reference"]["result"] == "matches_baseline"

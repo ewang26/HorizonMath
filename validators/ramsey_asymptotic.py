@@ -10,12 +10,9 @@ Design:
   The Erdős-Szekeres bound proves (X,Y) belongs to R on this interval.
   The validator checks F > 0, F' > 0, and the main inequality.
 
-- For LAMBDA_SPLIT <= lambda <= 1, the submission supplies piecewise-constant
-  M and Y, and the validator checks condition (2) against both orientations
-  of the published GNNW rate bound (coefficient 0.03).
-  Positive margins on every closed step interval, including both sides of
-  each breakpoint, give the finite-cover version of Theorem 14's proof:
-  on each [epsilon,1], only finitely many witness choices are needed.
+- On [LAMBDA_SPLIT, 1], M and Y interpolate linearly from their analytic
+  values at the split through shared knots. Check each entire segment
+  against both orientations of the GNNW rate bound (coefficient 0.03).
 
 The polynomial correction is now
     p(lambda) = a1*lambda + a2*lambda^2 + ... + ad*lambda^d
@@ -38,71 +35,35 @@ iv = mp.iv
 
 # --- Global constants ---
 LAMBDA_SPLIT = mp.mpf("1e-3")
-MAX_BREAKPOINTS = 500
+MAX_KNOTS = 500
 BETA_R0 = mp.mpf("0.03")
 
 LOG_SUBDIVS_SMALL = 120
 LINEAR_SUBDIVS_LARGE = 32
 
 
-# ---------- piecewise parsing ----------
-def validate_piecewise(data: Any, name: str) -> tuple[list[mp.mpf], list[mp.mpf], str | None]:
-    if not isinstance(data, dict):
-        return [], [], f"{name}: expected dict with 'breakpoints' and 'values'"
+def parse_witness(solution: dict):
+    """The first endpoint is fixed analytically. Each value is a right endpoint."""
+    if solution.get("format") != "linear-v1":
+        raise ValueError("Expected format 'linear-v1' for continuous M and Y")
+    knots = solution.get("interior_knots")
+    if not isinstance(knots, list) or len(knots) > MAX_KNOTS:
+        raise ValueError(f"Expected a list of at most {MAX_KNOTS} interior knots")
 
-    breakpoints = data.get("breakpoints")
-    values = data.get("values")
+    def numbers(name):
+        values = solution.get(name)
+        if not isinstance(values, list) or any(type(v) not in (int, float) for v in values):
+            raise ValueError(f"{name}: expected a list of numbers")
+        return [iv.mpf(str(v)) for v in values]
 
-    if breakpoints is None or values is None:
-        return [], [], f"{name}: missing 'breakpoints' or 'values'"
-    if not isinstance(breakpoints, list) or not isinstance(values, list):
-        return [], [], f"{name}: 'breakpoints' and 'values' must be lists"
-    if len(values) != len(breakpoints) + 1:
-        return [], [], (
-            f"{name}: len(values) must be len(breakpoints)+1, "
-            f"got {len(values)} vs {len(breakpoints)}"
-        )
-    try:
-        bp_all = [mp.mpf(str(b)) for b in breakpoints]
-        val_all = [mp.mpf(str(v)) for v in values]
-    except Exception as e:
-        return [], [], f"{name}: invalid numeric value: {e}"
-
-    # Discard breakpoints <= LAMBDA_SPLIT (and their preceding values).
-    # If breakpoints[0..k-1] are all <= LAMBDA_SPLIT, the piecewise function
-    # for lambda >= LAMBDA_SPLIT starts with values[k].
-    first_kept = 0
-    while first_kept < len(bp_all) and bp_all[first_kept] <= LAMBDA_SPLIT:
-        first_kept += 1
-    bp_out = bp_all[first_kept:]
-    val_out = [val_all[first_kept]] + val_all[first_kept + 1:]
-
-    for i, b in enumerate(bp_out):
-        if not mp.isfinite(b) or not (b < 1):
-            return [], [], f"{name}: breakpoint {i} = {b} not in ({LAMBDA_SPLIT}, 1)"
-
-    if len(bp_out) > MAX_BREAKPOINTS:
-        return [], [], f"{name}: too many breakpoints ({len(bp_out)} > {MAX_BREAKPOINTS})"
-
-    for i in range(len(bp_out) - 1):
-        if not (bp_out[i] < bp_out[i + 1]):
-            return [], [], (
-                f"{name}: breakpoints not strictly increasing at {i}: "
-                f"{bp_out[i]} >= {bp_out[i + 1]}"
-            )
-
-    for i, v in enumerate(val_out):
-        if not mp.isfinite(v) or not (0 < v < 1):
-            return [], [], f"{name}: value {i} = {v} not in (0,1)"
-
-    return bp_out, val_out, None
-
-
-def eval_piecewise_scalar(breakpoints: list[mp.mpf], values: list[mp.mpf], lam: mp.mpf) -> mp.mpf:
-    for i, b in enumerate(breakpoints):
-        if lam < b:
-            return values[i]
-    return values[-1]
+    edges = [iv.mpf(str(LAMBDA_SPLIT)), *numbers("interior_knots"), iv.mpf(1)]
+    if not all(a < b for a, b in zip(edges, edges[1:])):
+        raise ValueError("Interior knots must increase strictly between 0.001 and 1")
+    ms, ys = numbers("M_right"), numbers("Y_right")
+    for name, values in (("M_right", ms), ("Y_right", ys)):
+        if len(values) != len(knots) + 1 or not all(0 < v < 1 for v in values):
+            raise ValueError(f"{name}: expected one value in (0,1) per knot and one at 1")
+    return edges, ms, ys
 
 
 # ---------- polynomial helpers ----------
@@ -226,11 +187,11 @@ def A_of_mu(mu: mp.mpf) -> mp.mpf:
     return U(mu) - mu * Up(mu)
 
 
-def _bracket_A(a: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
+def _bracket_A(a: mp.mpf, iterations: int) -> tuple[mp.mpf, mp.mpf]:
     """Bisect to find mu* where A(mu*) = a. Returns bracket [lo, hi]."""
     lo = mp.mpf("1e-60")
     hi = mp.mpf(1)
-    for _ in range(200):
+    for _ in range(iterations):
         mid = (lo + hi) / 2
         if A_of_mu(mid) < a:
             lo = mid
@@ -239,11 +200,11 @@ def _bracket_A(a: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
     return lo, hi
 
 
-def _bracket_Up(a: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
+def _bracket_Up(a: mp.mpf, iterations: int) -> tuple[mp.mpf, mp.mpf]:
     """Bisect to find mu* where Up(mu*) = a. Returns bracket [lo, hi]."""
     lo = mp.mpf("1e-60")
     hi = mp.mpf(1)
-    for _ in range(200):
+    for _ in range(iterations):
         mid = (lo + hi) / 2
         if Up(mid) > a:  # Up is decreasing on (0,1]
             lo = mid
@@ -272,7 +233,7 @@ def _U_minus_mu_a_interval(mu_lo: mp.mpf, mu_hi: mp.mpf, a: mp.mpf) -> mp.mpf:
     return mp.mpf(result.b)  # upper bound
 
 
-def B_of_a(a: mp.mpf) -> mp.mpf:
+def B_of_a(a: mp.mpf, iterations: int = 200) -> mp.mpf:
     """Rigorous upper bound on the Ramsey-region boundary threshold.
 
     If a = -log x and b = -log y, the checker certifies the pair when
@@ -293,7 +254,7 @@ def B_of_a(a: mp.mpf) -> mp.mpf:
         # search range. Reject conservatively instead of extrapolating.
         if a <= A_of_mu(mp.mpf("1e-60")):
             return mp.inf
-        lo, hi = _bracket_A(a)
+        lo, hi = _bracket_A(a, iterations)
         bu = _Up_interval(lo, hi)
 
     if a < UP1:
@@ -301,7 +262,7 @@ def B_of_a(a: mp.mpf) -> mp.mpf:
     else:
         if a >= Up(mp.mpf("1e-60")):
             return mp.inf
-        lo, hi = _bracket_Up(a)
+        lo, hi = _bracket_Up(a, iterations)
         bs = _U_minus_mu_a_interval(lo, hi, a)
 
     return max(mp.mpf(0), bu, bs)
@@ -328,16 +289,12 @@ def geometric_intervals(lo: mp.mpf, hi: mp.mpf, n: int) -> list[tuple[mp.mpf, mp
     return out
 
 
-def linear_intervals(lo: mp.mpf, hi: mp.mpf, n: int) -> list[tuple[mp.mpf, mp.mpf]]:
-    out: list[tuple[mp.mpf, mp.mpf]] = []
-    step = (hi - lo) / n
-    a = lo
-    for _ in range(n):
-        b = a + step
-        out.append((a, b))
-        a = b
-    out[-1] = (out[-1][0], hi)
-    return out
+def linear_intervals(left, right, m0, m1, y0, y1):
+    """Enclose lambda, M and Y over the same closed part of a linear segment."""
+    for i in range(LINEAR_SUBDIVS_LARGE):
+        u = iv.mpf([i, i + 1]) / LINEAR_SUBDIVS_LARGE
+        lam = left + (right - left) * u
+        yield lam, m0 + (m1 - m0) * u, y0 + (y1 - y0) * u
 
 
 # ---------- small-lambda proof machinery ----------
@@ -430,7 +387,7 @@ def check_small_interval(lo: mp.mpf, hi: mp.mpf,
 # ---------- large-lambda checks ----------
 def check_large_interval(lo: mp.mpf, hi: mp.mpf,
                          coeffs: Sequence[mp.mpf],
-                         m_const: mp.mpf, y_const: mp.mpf) -> tuple[bool, str, mp.mpf, mp.mpf]:
+                         m_iv, y_iv) -> tuple[bool, str, mp.mpf, mp.mpf]:
     f_int = f_interval(lo, hi, coeffs)
     fp_int = fp_interval(lo, hi, coeffs)
 
@@ -441,7 +398,9 @@ def check_large_interval(lo: mp.mpf, hi: mp.mpf,
 
     lam = iv.mpf([lo, hi])
     one = iv.mpf(1)
-    m_iv = iv.mpf(m_const)
+    m_iv, y_iv = iv.mpf(m_iv), iv.mpf(y_iv)
+    if not (0 < m_iv < 1 and 0 < y_iv < 1):
+        return False, f"Could not enclose M and Y in (0,1) on [{lo}, {hi}]", mp.inf, mp.inf
 
     # log X = log(1-M) + (1/(1-M)) log(1 - exp(-F')).
     logx_int = iv.log(one - m_iv) + iv.log(one - iv.exp(-fp_int)) / (one - m_iv)
@@ -451,15 +410,17 @@ def check_large_interval(lo: mp.mpf, hi: mp.mpf,
         return False, f"X(lambda) >= 1 somewhere on [{lo}, {hi}]", mp.inf, mp.inf
 
     # Since B(a) is nonincreasing, b - B(a_lo) is a lower bound for the R_0 margin.
-    # Use interval log for rigorous lower bound on b = -log(Y).
-    b_const = -interval_upper(iv.log(iv.mpf(y_const)))
-    r0_margin = b_const - B_of_a(a_lo)
+    log_y_iv = iv.log(y_iv)
+    b_lo = -interval_upper(log_y_iv)
+    # A wider enclosing bracket suffices for most panels. Refine close calls.
+    r0_margin = b_lo - B_of_a(a_lo, iterations=24)
+    if r0_margin <= 0:
+        r0_margin = b_lo - B_of_a(a_lo)
     if r0_margin <= 0:
         return False, f"R_0 check failed somewhere on [{lo}, {hi}]", r0_margin, mp.inf
 
     half = iv.mpf(mp.mpf("0.5"))
-    log_m_iv = iv.log(iv.mpf(m_const))
-    log_y_iv = iv.log(iv.mpf(y_const))
+    log_m_iv = iv.log(m_iv)
     slack_int = f_int + half * (logx_int + lam * log_m_iv + lam * log_y_iv)
     if interval_lower(slack_int) <= 0:
         return False, f"main inequality failed somewhere on [{lo}, {hi}]", r0_margin, interval_lower(slack_int)
@@ -476,19 +437,10 @@ def validate(solution: Any) -> ValidationResult:
     if err:
         return failure(err)
 
-    m_data = solution.get("M")
-    if m_data is None:
-        return failure("Missing 'M'")
-    m_bp, m_vals, err = validate_piecewise(m_data, "M")
-    if err:
-        return failure(err)
-
-    y_data = solution.get("Y")
-    if y_data is None:
-        return failure("Missing 'Y'")
-    y_bp, y_vals, err = validate_piecewise(y_data, "Y")
-    if err:
-        return failure(err)
+    try:
+        edges, ms, ys = parse_witness(solution)
+    except ValueError as exc:
+        return failure(str(exc))
 
     # Small-lambda analytic tail near 0.
     ok, msg, tail = validate_analytic_small_tail(coeffs)
@@ -506,23 +458,23 @@ def validate(solution: Any) -> ValidationResult:
             return failure(msg)
         worst_small_slack = min(worst_small_slack, slack_lb)
 
-    # Large-lambda partition: refine along the union of the M and Y breakpoints.
-    large_edges = sorted(set(m_bp) | set(y_bp) | {mp.mpf(1)})
-    left = LAMBDA_SPLIT
-    for right in large_edges:
-        # No breakpoint lies inside (left, right), so M and Y are constant there.
-        sample = mp.sqrt(left * right) if right / left > mp.mpf("1.2") else (left + right) / 2
-        m_const = eval_piecewise_scalar(m_bp, m_vals, sample)
-        y_const = eval_piecewise_scalar(y_bp, y_vals, sample)
+    # Anchor the first segment to the analytic branch, including its dependence on F'.
+    split = edges[0]
+    m0 = split * iv.exp(-split)
+    y0 = 1 - iv.exp(logX_interval_small(interval_lower(split), interval_upper(split), coeffs))
+    if not (0 < y0 < 1):
+        return failure("Could not certify Y at the split")
 
-        for lo, hi in linear_intervals(left, right, LINEAR_SUBDIVS_LARGE):
-            ok, msg, r0_lb, slack_lb = check_large_interval(lo, hi, coeffs, m_const, y_const)
+    for left, right, m1, y1 in zip(edges, edges[1:], ms, ys):
+        for lam, m, y in linear_intervals(left, right, m0, m1, y0, y1):
+            ok, msg, r0_lb, slack_lb = check_large_interval(
+                interval_lower(lam), interval_upper(lam), coeffs, m, y
+            )
             if not ok:
                 return failure(msg)
             worst_large_r0_slack = min(worst_large_r0_slack, r0_lb)
             worst_large_main_slack = min(worst_large_main_slack, slack_lb)
-
-        left = right
+        m0, y0 = m1, y1
 
     f_at_1 = f_scalar(mp.mpf(1), coeffs)
     growth_base_c = mp.e**f_at_1
